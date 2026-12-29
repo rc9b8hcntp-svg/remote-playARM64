@@ -1,24 +1,44 @@
-// Logique sans interface : validation, arguments de chiaki-ng, recherche de l'exécutable.
+// Logique sans interface : validation, configuration, arguments de chiaki-ng, recherche de l'exécutable.
 const path = require('path');
 const fs = require('fs');
 
-function validerConfig({ nom, ip }) {
+function validerConsole({ nom, ip }) {
   if (!nom || !ip) return "Remplis le nom et l'adresse IP de la console.";
   if (nom.startsWith('-')) return 'Le nom ne peut pas commencer par un tiret.';
   if (!/^[A-Za-z0-9.:][A-Za-z0-9.:-]*$/.test(ip)) return "L'adresse IP contient un caractère non autorisé.";
   return null;
 }
 
+// Met au propre une console venant de la page ou du fichier de configuration.
+const normaliser = ({ id, nom, ip, type, plein }) => ({
+  id: String(id || ''),
+  nom: String(nom || '').trim(),
+  ip: String(ip || '').trim(),
+  type: type === 'ps4' ? 'ps4' : 'ps5',
+  plein: Boolean(plein),
+});
+
+// Accepte aussi l'ancien format de la version 1.0 (une seule console à la racine).
+function migrerConfig(brut = {}) {
+  let consoles = Array.isArray(brut.consoles) ? brut.consoles : [];
+  if (!Array.isArray(brut.consoles) && brut.nom && brut.ip) {
+    consoles = [{ id: '1', nom: brut.nom, ip: brut.ip, plein: brut.plein !== false }];
+  }
+  return { exe: typeof brut.exe === 'string' ? brut.exe : '', consoles: consoles.map(normaliser) };
+}
+
+// Les options doivent précéder « stream » : chiaki-ng lit tout ce qui suit comme des arguments.
 function construireArguments({ nom, ip, plein }) {
-  return [...(plein ? ['--fullscreen'] : []), 'stream', nom, ip];
+  return ['--exit-app-on-stream-exit', ...(plein ? ['--fullscreen'] : []), 'stream', nom, ip];
 }
 
+// L'exécutable de chiaki-ng s'appelle chiaki.exe.
 function trouverChiaki(env, existe = fs.existsSync) {
-  const essais = [
-    env.ProgramFiles && path.join(env.ProgramFiles, 'chiaki-ng', 'chiaki-ng.exe'),
-    env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs', 'chiaki-ng', 'chiaki-ng.exe'),
-  ];
-  return essais.find((p) => p && existe(p)) || '';
+  const dossiers = [
+    env.ProgramFiles && path.join(env.ProgramFiles, 'chiaki-ng'),
+    env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs', 'chiaki-ng'),
+  ].filter(Boolean);
+  return dossiers.map((d) => path.join(d, 'chiaki.exe')).find((p) => existe(p)) || '';
 }
 
-module.exports = { validerConfig, construireArguments, trouverChiaki };
+module.exports = { validerConsole, normaliser, migrerConfig, construireArguments, trouverChiaki };
