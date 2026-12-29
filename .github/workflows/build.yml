@@ -1,10 +1,12 @@
-name: Construire Salon Distant (Windows ARM64)
+name: Construire et publier Salon Distant (Windows ARM64)
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: publication-${{ github.ref }}
 jobs:
   build:
     runs-on: windows-latest
@@ -15,8 +17,21 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      # Version unique à chaque exécution : majeur.mineur du package.json + numéro d'exécution.
+      - name: Numéroter la version
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')").${{ github.run_number }}"
+          npm version "$VERSION" --no-git-tag-version
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
           name: salon-distant-windows-arm64
           path: dist/*.exe
+      - name: Publier la release
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VERSION" dist/*.exe --target "$GITHUB_SHA" --title "Salon Distant $VERSION" --generate-notes --latest

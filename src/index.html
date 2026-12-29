@@ -7,19 +7,67 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Salon Distant</h1>
-  <form id="formulaire">
-    <label for="nom">Nom de la console (comme dans chiaki-ng)</label>
-    <input id="nom" autocomplete="off">
-    <label for="ip">Adresse IP de la console</label>
-    <input id="ip" autocomplete="off" placeholder="192.168.1.20">
-    <label class="case"><input type="checkbox" id="plein"> Plein écran</label>
-    <button id="jouer" type="submit">JOUER</button>
-  </form>
-  <p id="message" role="status"></p>
-  <button id="ouvrir" type="button">Ouvrir chiaki-ng (associer une console)</button>
-  <button id="choisir" type="button">Choisir chiaki-ng.exe…</button>
-  <p id="chemin"></p>
+  <header>
+    <h1>Salon Distant</h1>
+    <nav>
+      <button type="button" data-page="accueil" aria-current="page">Mes consoles</button>
+      <button type="button" data-page="reglages">Réglages</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="accueil">
+      <div id="alerte" class="bandeau" hidden>
+        <p>chiaki-ng n'est pas encore installé.</p>
+        <button type="button" class="principal installer">Installer chiaki-ng</button>
+      </div>
+      <div id="consoles"></div>
+      <div class="actions">
+        <button type="button" id="ajouter">Ajouter une console</button>
+        <button type="button" id="chercher">Rechercher sur le réseau</button>
+        <button type="button" class="ouvrir">Associer dans chiaki-ng</button>
+      </div>
+      <div id="trouvees"></div>
+    </section>
+
+    <section id="reglages" hidden>
+      <h2>chiaki-ng</h2>
+      <p id="chemin"></p>
+      <div class="actions">
+        <button type="button" class="principal installer">Installer / mettre à jour</button>
+        <button type="button" id="verifier">Vérifier les mises à jour</button>
+        <button type="button" class="ouvrir">Ouvrir chiaki-ng</button>
+        <button type="button" id="choisir">Choisir chiaki.exe…</button>
+      </div>
+      <p class="aide">F11 : plein écran. Manette : croix ou stick pour naviguer, A pour valider, B pour revenir.</p>
+      <p id="version" class="aide"></p>
+    </section>
+  </main>
+
+  <footer>
+    <progress id="progres" max="100" value="0" hidden></progress>
+    <p id="message" role="status"></p>
+    <p class="aide">Projet non officiel, sans lien avec Sony.</p>
+  </footer>
+
+  <dialog id="fiche">
+    <form id="formulaire" method="dialog">
+      <h2 id="titre-fiche"></h2>
+      <label for="nom">Nom de la console (comme dans chiaki-ng)</label>
+      <input id="nom" autocomplete="off">
+      <label for="ip">Adresse IP de la console</label>
+      <input id="ip" autocomplete="off" placeholder="192.168.1.20">
+      <label for="type">Modèle</label>
+      <select id="type"><option value="ps5">PS5</option><option value="ps4">PS4</option></select>
+      <label class="case"><input type="checkbox" id="plein"> Jouer en plein écran</label>
+      <p id="erreur" role="alert"></p>
+      <div class="actions">
+        <button type="submit" class="principal">Enregistrer</button>
+        <button type="button" id="annuler">Annuler</button>
+        <button type="button" id="supprimer" class="danger">Supprimer</button>
+      </div>
+    </form>
+  </dialog>
   <script src="renderer.js"></script>
 </body>
 </html>

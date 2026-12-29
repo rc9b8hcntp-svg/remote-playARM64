@@ -1,16 +1,21 @@
 # Salon Distant
 
-Lanceur en un clic pour [chiaki-ng](https://github.com/chiaki-ng/chiaki-ng), sur Windows ARM64.
-Projet non officiel, sans lien avec Sony. Le streaming est assuré par chiaki-ng, à installer à part.
+Lanceur pour [chiaki-ng](https://github.com/chiaki-ng/chiaki-ng), sur Windows ARM64.
+Projet non officiel, sans lien avec Sony. Le streaming est assuré par chiaki-ng.
+
+## Fonctions
+- Installe et met à jour chiaki-ng (version ARM64) en un clic.
+- Plusieurs consoles PS4 / PS5, avec leur état (allumée, en veille, injoignable).
+- Recherche des consoles sur le réseau.
+- **JOUER** en un clic ; le lanceur revient à la fin de la partie.
+- Clavier, souris et manette. F11 pour le plein écran.
 
 ## Utilisation
-1. Installer la version `win_arm64` de chiaki-ng et y associer la console une fois.
-2. Lancer Salon Distant, saisir le nom de la console (le même que dans chiaki-ng) et son adresse IP.
-3. Cliquer sur **JOUER**.
-
-## Obtenir l'application
-Sur GitHub : onglet **Actions** > dernière exécution > **salon-distant-windows-arm64**
-(installeur et version portable, non signés : Windows peut afficher un avertissement).
+1. Télécharger l'installeur ou la version portable depuis la [dernière release](../../releases/latest)
+   (fichiers non signés : Windows peut afficher un avertissement).
+2. Cliquer sur **Installer chiaki-ng**, puis **Associer dans chiaki-ng** (une seule fois par console).
+3. Ajouter la console (ou la rechercher sur le réseau), puis **JOUER**.
 
 ## Développement
 `npm ci`, puis `npm start`, `npm test` ou `npm run build`.
+Chaque fusion dans `main` publie automatiquement une release.

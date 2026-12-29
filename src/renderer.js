@@ -1,21 +1,151 @@
 const $ = (id) => document.getElementById(id);
-const reglages = () => ({ nom: $('nom').value, ip: $('ip').value, plein: $('plein').checked });
-const montrerChemin = (exe) => { $('chemin').textContent = exe || 'chiaki-ng non trouvé'; };
+const tous = (s) => document.querySelectorAll(s);
+const LIBELLES = { allumee: 'Allumée', veille: 'En veille', injoignable: 'Injoignable', inconnu: 'État inconnu' };
+let consoles = [];
+let fiche = null; // console en cours de modification
 
-window.salon.lire().then((c) => {
-  $('nom').value = c.nom;
-  $('ip').value = c.ip;
-  $('plein').checked = c.plein;
-  montrerChemin(c.exe);
-});
+const dire = (texte) => { $('message').textContent = texte || ''; };
 
-async function agir(action) {
-  $('message').textContent = '';
-  $('message').textContent = (await action()) || '';
-  montrerChemin((await window.salon.lire()).exe);
+function creer(balise, texte, classe) {
+  const e = document.createElement(balise);
+  if (texte) e.textContent = texte;
+  if (classe) e.className = classe;
+  return e;
 }
 
-$('formulaire').addEventListener('submit', (e) => { e.preventDefault(); agir(() => window.salon.jouer(reglages())); });
-$('ouvrir').addEventListener('click', () => agir(window.salon.ouvrir));
-$('choisir').addEventListener('click', () => agir(async () => { await window.salon.choisir(); }));
-for (const id of ['nom', 'ip', 'plein']) $(id).addEventListener('change', () => window.salon.sauver(reglages()));
+function bouton(texte, action, classe) {
+  const b = creer('button', texte, classe);
+  b.type = 'button';
+  b.addEventListener('click', action);
+  return b;
+}
+
+function carte(c) {
+  const article = creer('article');
+  const statut = creer('p', 'Recherche…', 'statut');
+  statut.dataset.id = c.id;
+  const jouer = bouton('JOUER', async () => { dire(''); dire(await window.salon.jouer(c.id)); }, 'principal jouer');
+  article.append(creer('span', c.type.toUpperCase(), 'type'), creer('h2', c.nom), creer('p', c.ip, 'aide'), statut,
+    jouer, bouton('Modifier', () => ouvrirFiche(c)));
+  return article;
+}
+
+async function actualiserStatuts() {
+  for (const e of tous('.statut')) {
+    const s = await window.salon.statut(e.dataset.id);
+    e.textContent = LIBELLES[s];
+    e.dataset.etat = s;
+  }
+}
+
+async function rafraichir() {
+  const etat = await window.salon.etat();
+  consoles = etat.consoles;
+  $('consoles').replaceChildren(...(consoles.length ? consoles.map(carte)
+    : [creer('p', 'Aucune console. Associe-la dans chiaki-ng, puis ajoute-la ici.', 'aide')]));
+  const { exe, version, origine } = etat.chiaki;
+  $('alerte').hidden = Boolean(exe);
+  const sources = { choisi: 'choisi à la main', lanceur: `installé par le lanceur ${version}`, systeme: 'installé sur Windows' };
+  $('chemin').textContent = exe ? `${exe} (${sources[origine]})` : 'chiaki-ng non trouvé';
+  $('version').textContent = `Salon Distant ${etat.version}`;
+  actualiserStatuts();
+}
+
+function ouvrirFiche(c = { id: '', nom: '', ip: '', type: 'ps5', plein: true }) {
+  fiche = c;
+  $('titre-fiche').textContent = c.id ? 'Modifier la console' : 'Ajouter une console';
+  for (const champ of ['nom', 'ip', 'type']) $(champ).value = c[champ];
+  $('plein').checked = c.plein;
+  $('erreur').textContent = '';
+  $('supprimer').hidden = !c.id;
+  $('fiche').showModal();
+}
+
+$('formulaire').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const erreur = await window.salon.enregistrer({ id: fiche.id, nom: $('nom').value, ip: $('ip').value, type: $('type').value, plein: $('plein').checked });
+  $('erreur').textContent = erreur || '';
+  if (!erreur) { $('fiche').close(); $('trouvees').replaceChildren(); rafraichir(); }
+});
+$('annuler').addEventListener('click', () => $('fiche').close());
+$('supprimer').addEventListener('click', async () => {
+  await window.salon.supprimer(fiche.id);
+  $('fiche').close();
+  rafraichir();
+});
+$('ajouter').addEventListener('click', () => ouvrirFiche());
+
+$('chercher').addEventListener('click', async () => {
+  dire('Recherche des consoles…');
+  const trouvees = await window.salon.chercher();
+  dire(trouvees.length ? '' : 'Aucune console trouvée. Vérifie qu’elle est sur le même réseau, allumée ou en veille.');
+  $('trouvees').replaceChildren(...trouvees.map((t) => {
+    const connue = consoles.find((c) => c.nom === t.nom);
+    const libelle = `${connue ? 'Mettre à jour' : 'Ajouter'} ${t.nom} (${t.ip})`;
+    return bouton(libelle, () => ouvrirFiche({ id: '', plein: true, ...connue, ...t }));
+  }));
+});
+
+for (const b of tous('.ouvrir')) b.addEventListener('click', async () => { dire(''); dire(await window.salon.ouvrir()); });
+for (const b of tous('.installer')) {
+  b.addEventListener('click', async () => {
+    for (const autre of tous('.installer')) autre.disabled = true;
+    $('progres').hidden = false;
+    $('progres').value = 0;
+    dire('Téléchargement de chiaki-ng…');
+    dire(await window.salon.installer());
+    $('progres').hidden = true;
+    for (const autre of tous('.installer')) autre.disabled = false;
+    rafraichir();
+  });
+}
+$('verifier').addEventListener('click', async () => { dire('Vérification…'); dire(await window.salon.verifier()); });
+$('choisir').addEventListener('click', async () => { await window.salon.choisir(); rafraichir(); });
+
+for (const onglet of tous('nav button')) {
+  onglet.addEventListener('click', () => {
+    for (const autre of tous('nav button')) autre.removeAttribute('aria-current');
+    onglet.setAttribute('aria-current', 'page');
+    for (const page of tous('main section')) page.hidden = page.id !== onglet.dataset.page;
+  });
+}
+
+window.salon.progres((p) => { $('progres').value = p; });
+window.salon.fin((texte) => { dire(texte); actualiserStatuts(); });
+setInterval(() => { if (document.hasFocus() && !$('accueil').hidden) actualiserStatuts(); }, 15000);
+
+// Manette : la croix ou le stick déplacent la sélection, A valide, B revient.
+let avant = {};
+function deplacer(sens) {
+  const zone = $('fiche').open ? $('fiche') : document;
+  const elements = [...zone.querySelectorAll('button, input, select')].filter((e) => e.offsetParent !== null && !e.disabled);
+  if (!elements.length) return;
+  const i = elements.indexOf(document.activeElement);
+  elements[i < 0 ? 0 : (i + sens + elements.length) % elements.length].focus();
+}
+
+function lireManette() {
+  const m = [...navigator.getGamepads()].find(Boolean);
+  if (m) {
+    const appuye = (n) => Boolean(m.buttons[n] && m.buttons[n].pressed);
+    const maintenant = {
+      precedent: appuye(12) || appuye(14) || m.axes[0] < -0.6 || m.axes[1] < -0.6,
+      suivant: appuye(13) || appuye(15) || m.axes[0] > 0.6 || m.axes[1] > 0.6,
+      valider: appuye(0),
+      retour: appuye(1),
+    };
+    const nouveau = (k) => maintenant[k] && !avant[k];
+    // Pendant une partie, la fenêtre n'a pas le focus : on ignore la manette.
+    if (document.hasFocus()) {
+      if (nouveau('precedent')) deplacer(-1);
+      if (nouveau('suivant')) deplacer(1);
+      if (nouveau('valider') && document.activeElement) document.activeElement.click();
+      if (nouveau('retour')) { if ($('fiche').open) $('fiche').close(); else document.querySelector('nav button').click(); }
+    }
+    avant = maintenant;
+  }
+  requestAnimationFrame(lireManette);
+}
+
+rafraichir();
+lireManette();
