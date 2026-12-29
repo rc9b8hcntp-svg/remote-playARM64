@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+  <title>Salon Distant</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Salon Distant</h1>
+  <form id="formulaire">
+    <label for="nom">Nom de la console (comme dans chiaki-ng)</label>
+    <input id="nom" autocomplete="off">
+    <label for="ip">Adresse IP de la console</label>
+    <input id="ip" autocomplete="off" placeholder="192.168.1.20">
+    <label class="case"><input type="checkbox" id="plein"> Plein écran</label>
+    <button id="jouer" type="submit">JOUER</button>
+  </form>
+  <p id="message" role="status"></p>
+  <button id="ouvrir" type="button">Ouvrir chiaki-ng (associer une console)</button>
+  <button id="choisir" type="button">Choisir chiaki-ng.exe…</button>
+  <p id="chemin"></p>
+  <script src="renderer.js"></script>
+</body>
+</html>

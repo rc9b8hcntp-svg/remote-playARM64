@@ -1,0 +1,25 @@
+{
+  "name": "salon-distant",
+  "productName": "Salon Distant",
+  "version": "1.0.0",
+  "description": "Lanceur en un clic pour chiaki-ng sur Windows ARM64",
+  "author": "Maxence",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "build": "electron-builder --win --arm64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "fr.salondistant.app",
+    "files": ["src/**/*"],
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "artifactName": "Salon-Distant-Setup-${version}-arm64.${ext}" },
+    "portable": { "artifactName": "Salon-Distant-Portable-${version}-arm64.${ext}" }
+  }
+}
