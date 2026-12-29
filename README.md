@@ -18,4 +18,5 @@ Projet non officiel, sans lien avec Sony. Le streaming est assuré par chiaki-ng
 
 ## Développement
 `npm ci`, puis `npm start`, `npm test` ou `npm run build`.
-Chaque fusion dans `main` publie automatiquement une release.
+Pour publier : onglet **Actions** > **Construire et publier Salon Distant** > **Run workflow**, puis saisir le numéro de version.
+La release est créée automatiquement.

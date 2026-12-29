@@ -1,8 +1,11 @@
 name: Construire et publier Salon Distant (Windows ARM64)
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Numéro de version (ex. 1.2.0)"
+        required: true
+        type: string
 permissions:
   contents: write
 concurrency:
@@ -15,22 +18,32 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Refuse un numéro mal écrit ou déjà publié avant de construire.
+      - name: Vérifier la version
+        shell: bash
+        env:
+          SAISIE: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${SAISIE#v}"
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Version invalide : écris par exemple 1.2.0"; exit 1
+          fi
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::error::La version $VERSION existe déjà"; exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm test
-      # Version unique à chaque exécution : majeur.mineur du package.json + numéro d'exécution.
-      - name: Numéroter la version
+      - name: Appliquer la version
         shell: bash
-        run: |
-          VERSION="$(node -p "require('./package.json').version.split('.').slice(0,2).join('.')").${{ github.run_number }}"
-          npm version "$VERSION" --no-git-tag-version
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with:
           name: salon-distant-windows-arm64
           path: dist/*.exe
       - name: Publier la release
-        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
