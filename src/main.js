@@ -8,6 +8,7 @@ const { joindre, chercher, memeReseau } = require('./decouverte');
 const { derniereVersion, installer, installationLocale } = require('./installation');
 const { appairer } = require('./natif/appairage');
 const { preparer } = require('./natif/partie');
+const { chercherMaj, telecharger } = require('./maj');
 
 const racine = () => app.getPath('userData');
 const fichierConfig = () => path.join(racine(), 'config.json');
@@ -41,7 +42,7 @@ function etatChiaki() {
 }
 
 // La page ne reçoit jamais les clés, seulement « associée ou non ».
-const etat = () => ({ consoles: lireConfig().consoles.map(({ cles, ...c }) => ({ ...c, associee: Boolean(cles) })), chiakiActif: CHIAKI_ACTIF, chiaki: etatChiaki(), version: app.getVersion() });
+const etat = () => ({ consoles: lireConfig().consoles.map(({ cles, ...c }) => ({ ...c, associee: Boolean(cles) })), chiakiActif: CHIAKI_ACTIF, chiaki: etatChiaki(), version: app.getVersion(), majAuto: lireConfig().majAuto !== false });
 
 function lancer(args, nom) {
   if (!CHIAKI_ACTIF) return 'chiaki-ng est désactivé.';
@@ -148,6 +149,7 @@ ipcMain.handle('natif', (_e, id) => {
   const console_ = lireConfig().consoles.find((c) => c.id === id);
   if (!console_?.cles) return 'Associe d’abord la console.';
   if (partie || enCours) return 'Une partie est déjà ouverte.';
+  if (majEnCours) return 'Mise à jour en cours, patiente.';
   let cles;
   try { cles = JSON.parse(safeStorage.decryptString(Buffer.from(console_.cles, 'base64'))); }
   catch { return 'Clés illisibles : associe de nouveau la console.'; }
@@ -241,6 +243,36 @@ function pleinEcranF11(f) {
   });
 }
 
+let majEnCours = false;
+const prevenir = (texte) => { if (!fenetre.isDestroyed()) fenetre.webContents.send('fin', texte); };
+
+// Cherche, télécharge et installe la nouvelle version sans rien demander ; l'appli redémarre.
+async function mettreAJour() {
+  if (majEnCours) return 'Mise à jour déjà en cours.';
+  if (!app.isPackaged) return 'Mises à jour indisponibles en développement.';
+  majEnCours = true;
+  try {
+    const maj = await chercherMaj(fetchReseau, app.getVersion());
+    if (!maj) return 'Tu as la dernière version.';
+    if (process.env.PORTABLE_EXECUTABLE_FILE) return `Version ${maj.version} disponible : la version portable ne se met pas à jour seule, utilise l'installeur.`;
+    prevenir(`Téléchargement de la version ${maj.version}…`);
+    const fichier = await telecharger(fetchReseau, maj, app.getPath('temp'), (p) => { if (!fenetre.isDestroyed()) fenetre.webContents.send('progres', p); });
+    if (partie) return 'Mise à jour téléchargée : relance la recherche après ta partie.';
+    await new Promise((resolve, reject) => {
+      const enfant = spawn(fichier, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' });
+      enfant.once('error', reject);
+      enfant.once('spawn', () => { enfant.unref(); resolve(); });
+    });
+    app.quit();
+    return 'Installation…';
+  } catch (e) {
+    return `Mise à jour impossible : ${e.message}`;
+  } finally { majEnCours = false; }
+}
+
+ipcMain.handle('maj', () => mettreAJour());
+ipcMain.handle('maj-auto', (_e, actif) => ecrireConfig({ ...lireConfig(), majAuto: Boolean(actif) }));
+
 ipcMain.handle('statut', async (_e, id) => {
   const console_ = lireConfig().consoles.find((c) => c.id === id);
   if (!console_) return 'inconnu';
@@ -295,6 +327,11 @@ if (!app.requestSingleInstanceLock()) {
     fenetre.removeMenu();
     pleinEcranF11(fenetre);
     fenetre.loadFile(path.join(__dirname, 'index.html'));
+    fenetre.webContents.once('did-finish-load', async () => {
+      if (!app.isPackaged || lireConfig().majAuto === false) return;
+      const texte = await mettreAJour();
+      if (texte !== 'Tu as la dernière version.') prevenir(texte);
+    });
   });
   app.on('window-all-closed', () => app.quit());
 }

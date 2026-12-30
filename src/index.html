@@ -47,6 +47,9 @@
         <div><dt>Échap</dt><dd>quitter la partie</dd></div>
         <div><dt>M</dt><dd>couper le micro en partie</dd></div>
       </dl>
+      <h2>Mises à jour</h2>
+      <label class="case"><input type="checkbox" id="maj-auto"> Installer automatiquement les mises à jour</label>
+      <div class="actions"><button type="button" id="maj">Rechercher une mise à jour</button></div>
       <p id="version" class="aide"></p>
     </section>
   </main>
@@ -68,6 +71,8 @@
       <input id="distante" autocomplete="off" placeholder="Remplie automatiquement depuis chez toi">
       <label for="type">Modèle</label>
       <select id="type"><option value="ps5">PS5</option><option value="ps4">PS4</option></select>
+      <label for="qualite">Qualité</label>
+      <select id="qualite"><option value="1080">1080p (PS5 et PS4 Pro)</option><option value="720">720p</option></select>
       <label for="codec" class="ps5">Vidéo</label>
       <select id="codec" class="ps5">
         <option value="h264">H.264 (le plus compatible)</option>
@@ -99,6 +104,7 @@
       </div>
     </form>
   </dialog>
+  <script src="manettes.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

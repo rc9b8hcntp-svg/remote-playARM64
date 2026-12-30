@@ -130,9 +130,11 @@ const touches = new Set();
 let dernier = '';
 
 function envoyer() {
-  const boutons = {};
-  const sticks = [0, 0, 0, 0];
-  const m = [...navigator.getGamepads()].find(Boolean);
+  // Manette PlayStation lue directement si possible, sinon par l'API Gamepad.
+  const directe = peripheriques.etat;
+  const boutons = { ...directe?.boutons };
+  const sticks = directe ? [...directe.sticks] : [0, 0, 0, 0];
+  const m = !directe && [...navigator.getGamepads()].find(Boolean);
   if (m) {
     MANETTE.forEach((nom, i) => { if (m.buttons[i]) boutons[nom] = Math.round(m.buttons[i].value * 255); });
     for (let i = 0; i < 4; i++) sticks[i] = Math.abs(m.axes[i] || 0) < 0.08 ? 0 : Math.round(m.axes[i] * 32767);

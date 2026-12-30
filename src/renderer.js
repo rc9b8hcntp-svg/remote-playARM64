@@ -50,7 +50,7 @@ function carte(c) {
   // Réglages de la console visibles d'un coup d'œil.
   const reglages = creer('ul', '', 'reglages');
   const video = { h265: 'H.265', 'h265-hdr': 'H.265 HDR' }[c.codec] || 'H.264';
-  for (const t of [video, c.micro ? 'Micro' : 'Sans micro', c.plein ? 'Plein écran' : 'Fenêtre']) reglages.append(creer('li', t));
+  for (const t of [(c.qualite || (c.type === 'ps5' ? '1080' : '720')) + 'p', video, c.micro ? 'Micro' : 'Sans micro', c.plein ? 'Plein écran' : 'Fenêtre']) reglages.append(creer('li', t));
 
   const actions = creer('div', '', 'secondaires');
   actions.append(...(chiakiActif ? [bouton(c.associee ? 'Jouer sans chiaki-ng (bêta)' : 'Associer (bêta, sans chiaki-ng)', natif)]
@@ -87,6 +87,7 @@ async function rafraichir() {
   $('alerte').hidden = !chiakiActif || Boolean(exe);
   const sources = { choisi: 'choisi à la main', lanceur: `installé par le lanceur ${version}`, systeme: 'installé sur Windows' };
   $('chemin').textContent = exe ? `${exe} (${sources[origine]})` : 'chiaki-ng non trouvé';
+  $('maj-auto').checked = etat.majAuto;
   $('version').textContent = `Salon Distant ${etat.version}`;
   actualiserStatuts();
 }
@@ -104,6 +105,7 @@ function ouvrirFiche(c = { id: '', nom: '', ip: '', distante: '', type: 'ps5', p
   $('plein').checked = c.plein;
   $('codec').value = c.codec || 'h264';
   $('micro').checked = Boolean(c.micro);
+  $('qualite').value = c.qualite || (c.type === 'ps4' ? '720' : '1080');
   choixCodec();
   $('erreur').textContent = '';
   $('supprimer').hidden = !c.id;
@@ -112,7 +114,7 @@ function ouvrirFiche(c = { id: '', nom: '', ip: '', distante: '', type: 'ps5', p
 
 $('formulaire').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const erreur = await window.salon.enregistrer({ id: fiche.id, nom: $('nom').value, ip: $('ip').value, distante: $('distante').value, type: $('type').value, plein: $('plein').checked, codec: $('codec').value, micro: $('micro').checked });
+  const erreur = await window.salon.enregistrer({ id: fiche.id, nom: $('nom').value, ip: $('ip').value, distante: $('distante').value, type: $('type').value, plein: $('plein').checked, codec: $('codec').value, micro: $('micro').checked, qualite: $('qualite').value });
   $('erreur').textContent = erreur || '';
   if (!erreur) { $('fiche').close(); $('trouvees').replaceChildren(); rafraichir(); }
 });
@@ -167,7 +169,15 @@ for (const onglet of tous('nav button')) {
   });
 }
 
-window.salon.progres((p) => { $('progres').value = p; });
+window.salon.progres((p) => { $('progres').hidden = p >= 100; $('progres').value = p; });
+$('maj-auto').addEventListener('change', () => window.salon['maj-auto']($('maj-auto').checked));
+$('maj').addEventListener('click', async () => {
+  $('maj').disabled = true;
+  dire('Recherche d’une mise à jour…');
+  dire(await window.salon.maj());
+  $('progres').hidden = true;
+  $('maj').disabled = false;
+});
 window.salon.fin((texte) => { dire(texte); actualiserStatuts(); });
 setInterval(() => { if (document.hasFocus() && !$('accueil').hidden) actualiserStatuts(); }, 15000);
 

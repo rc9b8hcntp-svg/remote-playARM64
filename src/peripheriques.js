@@ -5,7 +5,7 @@ const peripheriques = (() => {
   const SONY = 0x054c;
   const DUALSENSE = [0x0ce6, 0x0df2];
   const DUALSHOCK4 = [0x05c4, 0x09cc, 0x0ba0];
-  const api = { doigts: [null, null], surChangement: () => {}, surBoutonMicro: () => {} };
+  const api = { etat: null, doigts: [null, null], surChangement: () => {}, surBoutonMicro: () => {} };
   let appareil = null;
   let genre = ''; // 'ds5' ou 'ds4'
   let bluetooth = false;
@@ -101,12 +101,38 @@ const peripheriques = (() => {
     return { id: contact & 0x7f, x: (a | ((b & 0x0f) << 8)) / 1919, y: ((b >> 4) | (c << 4)) / (hauteur - 1) };
   }
 
+  // En Bluetooth, les rapports complets ne sont plus compris par l'API Gamepad :
+  // boutons et sticks sont donc lus ici.
+  function commandes(vue, base) {
+    const ds = genre === 'ds5';
+    const octet = (i) => vue.getUint8(base + i);
+    const [a, b, c] = ds ? [octet(7), octet(8), octet(9)] : [octet(4), octet(5), octet(6)];
+    const boutons = { l2: octet(ds ? 4 : 7), r2: octet(ds ? 5 : 8) };
+    const appui = (nom, oui) => { if (oui) boutons[nom] = 255; };
+    const croix = a & 0x0f; // 0 = haut, puis dans le sens des aiguilles ; 8 = rien
+    appui('haut', croix === 7 || croix === 0 || croix === 1);
+    appui('droite', croix >= 1 && croix <= 3);
+    appui('bas', croix >= 3 && croix <= 5);
+    appui('gauche', croix >= 5 && croix <= 7);
+    ['carre', 'croix', 'rond', 'triangle'].forEach((n, i) => appui(n, a & (0x10 << i)));
+    ['l1', 'r1'].forEach((n, i) => appui(n, b & (1 << i)));
+    ['partage', 'options', 'l3', 'r3'].forEach((n, i) => appui(n, b & (0x10 << i)));
+    appui('ps', c & 0x01);
+    appui('pave', c & 0x02);
+    const sticks = [0, 1, 2, 3].map((i) => {
+      const v = Math.max(-1, (octet(i) - 128) / 127);
+      return Math.abs(v) < 0.08 ? 0 : Math.round(v * 32767);
+    });
+    return { sticks, boutons };
+  }
+
   function lire({ reportId, data }) {
     let debut;
     if (genre === 'ds5') {
       if (reportId === 0x31) debut = 1;
       else if (reportId === 0x01 && data.byteLength >= 63) debut = 0;
       else return;
+      api.etat = commandes(data, debut);
       api.doigts = [doigt(data, debut + 32, 1080), doigt(data, debut + 36, 1080)];
       const appuye = Boolean(data.getUint8(debut + 9) & 0x04);
       if (appuye && !boutonMicro) api.surBoutonMicro();
@@ -115,6 +141,7 @@ const peripheriques = (() => {
       if (reportId === 0x11) debut = 36;
       else if (reportId === 0x01 && data.byteLength >= 42) debut = 34;
       else return;
+      api.etat = commandes(data, debut - 34);
       api.doigts = [doigt(data, debut, 942), doigt(data, debut + 4, 942)];
     }
     api.surChangement();
@@ -152,6 +179,7 @@ const peripheriques = (() => {
   navigator.hid?.addEventListener('disconnect', (e) => {
     if (e.device !== appareil) return;
     appareil = null;
+    api.etat = null;
     api.doigts = [null, null];
   });
   // En quittant : moteurs arrêtés et gâchettes relâchées.
