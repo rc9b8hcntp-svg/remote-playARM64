@@ -3,69 +3,147 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Salon Distant</title>
-  <meta name="description" content="Jouer à sa PS4 ou PS5 depuis un PC Windows ARM64. Projet libre et non officiel, en bêta.">
+  <title>Salon Distant : jouer à sa PS5 ou PS4 depuis un PC Windows ARM64</title>
+  <meta name="description" content="Joue à ta PS5 ou ta PS4 depuis un PC Windows ARM64, chez toi ou loin. Projet libre et non officiel, en bêta.">
+  <meta name="theme-color" content="#10131a">
+  <meta property="og:title" content="Salon Distant">
+  <meta property="og:description" content="Ta PS5 ou ta PS4 sur ton PC Windows ARM64, chez toi ou loin.">
+  <meta property="og:image" content="https://rc9b8hcntp-svg.github.io/remote-playARM64/capture.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310131a'/%3E%3Ccircle cx='8' cy='16' r='4' fill='%23ff8a3d'/%3E%3Cpath d='M16 9a10 10 0 0 1 0 14M21 5a16 16 0 0 1 0 22' stroke='%23ff8a3d' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <a class="nom" href="#">Salon Distant</a>
-    <nav>
+    <nav aria-label="Sections">
+      <a href="#fonctions">Fonctions</a>
       <a href="#etapes">Démarrer</a>
       <a href="#loin">À distance</a>
-      <a href="#clavier">Clavier</a>
+      <a href="#commandes">Commandes</a>
+      <a href="#aide">Aide</a>
       <a href="https://github.com/rc9b8hcntp-svg/remote-playARM64">Code source</a>
     </nav>
   </header>
 
   <main>
     <section class="accroche">
-      <h1>Ta console reste au salon.<br><span>Toi, pas forcément.</span></h1>
-      <p>Joue à ta PS4 ou ta PS5 depuis un PC Windows ARM64, avec une manette ou le clavier.</p>
+      <h1>Ta console reste au salon. Toi, pas forcément.</h1>
+      <p class="chapeau">Joue à ta PS5 ou ta PS4 depuis un PC Windows ARM64, avec une manette ou le clavier.</p>
       <p class="boutons">
-        <a id="installeur" class="bouton" href="https://github.com/rc9b8hcntp-svg/remote-playARM64/releases/latest">Télécharger</a>
+        <a id="installeur" class="bouton" href="https://github.com/rc9b8hcntp-svg/remote-playARM64/releases/latest">Télécharger l'installeur</a>
         <a id="portable" href="https://github.com/rc9b8hcntp-svg/remote-playARM64/releases/latest">Version portable</a>
       </p>
-      <p class="note"><span id="version">Dernière version</span> · Windows ARM64 · <strong>Bêta : pas encore essayée sur une vraie console.</strong></p>
-      <img src="capture.png" width="1100" height="720" alt="L'application : la fiche d'une PS5 avec son bouton JOUER">
+      <p class="note"><span id="version">Dernière version</span> pour Windows ARM64. <strong>Bêta, pas encore essayée sur une vraie console.</strong></p>
+
+      <div class="trajet" data-lieu="maison">
+        <div class="choix" role="group" aria-label="Où es-tu ?">
+          <button type="button" data-lieu="maison" aria-pressed="true">Chez toi</button>
+          <button type="button" data-lieu="loin" aria-pressed="false">Loin de chez toi</button>
+        </div>
+        <div class="liaison">
+          <div class="bout"><b>Ta console</b><span>au salon</span></div>
+          <div class="fil" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="bout box"><b>Ta box</b><span>ports ouverts, ou VPN</span></div>
+          <div class="fil suite" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="bout"><b>Ton PC</b><span id="ou">sur le même réseau</span></div>
+        </div>
+        <p id="debit" class="note" role="status">Image en 720p, 60 images par seconde, jusqu'à 10 Mbit/s.</p>
+      </div>
+
+      <img src="capture.png" width="1100" height="720" alt="L'accueil de l'application : une PS5 allumée avec son bouton JOUER">
+    </section>
+
+    <section id="fonctions">
+      <h2>Ce que ça sait faire</h2>
+      <p id="bientot" class="avis">Les fonctions marquées « nouveau » sont dans le code, et arriveront au téléchargement avec la prochaine version.</p>
+      <div class="fonctions">
+        <dl>
+          <div><dt>H.265 et HDR <em class="neuf">nouveau</em></dt><dd>Sur PS5. Il faut un écran HDR pour le HDR. Sans décodage H.265 sur le PC, la partie continue en H.264.</dd></div>
+          <div><dt>Vibrations <em class="neuf">nouveau</em></dt><dd>DualSense, DualShock 4 et manettes compatibles.</dd></div>
+          <div><dt>Gâchettes adaptatives <em class="neuf">nouveau</em></dt><dd>La résistance des gâchettes de la DualSense suit le jeu.</dd></div>
+          <div><dt>Pavé tactile au doigt <em class="neuf">nouveau</em></dt><dd>Deux doigts, sur DualSense et DualShock 4.</dd></div>
+          <div><dt>Micro <em class="neuf">nouveau</em></dt><dd>Parle en partie, coupe-le avec la touche M ou le bouton de la DualSense.</dd></div>
+          <div><dt>Code utilisateur <em class="neuf">nouveau</em></dt><dd>Si ton compte sur la console en a un, l'appli te le demande.</dd></div>
+          <div><dt>Réveil de la console</dt><dd>JOUER la sort du mode repos.</dd></div>
+          <div><dt>Recherche sur le réseau</dt><dd>Tes consoles sont trouvées sans taper d'adresse.</dd></div>
+        </dl>
+        <figure>
+          <img src="reglages.png" width="1100" height="820" loading="lazy" alt="La fiche d'une PS5 : choix de la vidéo H.265 HDR, plein écran et micro">
+          <figcaption>La vidéo et le micro se règlent console par console.</figcaption>
+        </figure>
+      </div>
     </section>
 
     <section id="etapes">
       <h2>Trois étapes, chez toi</h2>
       <ol>
         <li><h3>Ajoute ta console</h3><p>Recherche-la sur le réseau, ou saisis son adresse IP.</p></li>
-        <li><h3>Associe-la une fois</h3><p>Ton Account ID PSN et le code à 8 chiffres affiché par la console.</p></li>
-        <li><h3>Clique sur JOUER</h3><p>L'appli réveille la console et affiche le jeu en 720p, avec le son.</p></li>
+        <li><h3>Associe-la une fois</h3><p>Sur la PS5 : Réglages, Système, Lecture à distance, Associer un appareil. Saisis ton Account ID PSN et le code à 8 chiffres affiché.</p></li>
+        <li><h3>Clique sur JOUER</h3><p>L'appli réveille la console et affiche le jeu, avec le son.</p></li>
       </ol>
     </section>
 
     <section id="loin">
       <h2>Jouer loin de chez toi</h2>
-      <p>L'appli retient l'adresse publique de ta box quand tu joues à la maison. Il reste à préparer deux choses avant de partir :</p>
+      <p>L'appli retient l'adresse publique de ta box quand tu joues à la maison. Avant de partir :</p>
       <ul>
-        <li>sur la console, activer en mode repos la connexion à Internet et l'allumage par le réseau ;</li>
-        <li>sur la box, rediriger vers la console <b>TCP 9295</b>, <b>UDP 9295 et 9296</b>, puis <b>UDP 9302</b> (PS5) ou <b>UDP 987</b> (PS4).</li>
+        <li>sur la console, active en mode repos la connexion à Internet et l'allumage par le réseau ;</li>
+        <li>sur la box, donne une adresse fixe à la console, puis redirige vers elle ces ports.</li>
       </ul>
-      <p>Il faut une IPv4 publique non partagée. Ouvrir ces ports rend la console visible depuis Internet : un VPN vers chez toi évite cela.</p>
+      <table>
+        <thead><tr><th scope="col">Console</th><th scope="col">TCP</th><th scope="col">UDP</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">PS5</th><td>9295</td><td>9295, 9296, 9302</td></tr>
+          <tr><th scope="row">PS4</th><td>9295</td><td>9295, 9296, 987</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Il faut une IPv4 publique non partagée. Ouvrir ces ports rend la console visible depuis Internet : un VPN vers chez toi (Tailscale, WireGuard) évite cela.</p>
     </section>
 
-    <section id="clavier">
+    <section id="commandes">
       <h2>Au clavier</h2>
-      <dl>
-        <div><dt>Z Q S D</dt><dd>stick gauche</dd></div>
-        <div><dt>I J K L</dt><dd>stick droit</dd></div>
-        <div><dt>Flèches</dt><dd>croix directionnelle</dd></div>
-        <div><dt>Entrée, Retour</dt><dd>✕ et ○</dd></div>
-        <div><dt>C, V</dt><dd>□ et △</dd></div>
-        <div><dt>A, E, 1, 3</dt><dd>L1, R1, L2, R2</dd></div>
-        <div><dt>O, P, T</dt><dd>options, partage, pavé</dd></div>
-        <div><dt>Échap, F11</dt><dd>quitter, plein écran</dd></div>
+      <dl class="touches">
+        <div><dt><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>stick gauche</dd></div>
+        <div><dt><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></dt><dd>stick droit</dd></div>
+        <div><dt><kbd>Flèches</kbd></dt><dd>croix directionnelle</dd></div>
+        <div><dt><kbd>Entrée</kbd><kbd>Retour</kbd></dt><dd>✕ et ○</dd></div>
+        <div><dt><kbd>C</kbd><kbd>V</kbd></dt><dd>□ et △</dd></div>
+        <div><dt><kbd>A</kbd><kbd>E</kbd></dt><dd>L1 et R1</dd></div>
+        <div><dt><kbd>1</kbd><kbd>3</kbd></dt><dd>L2 et R2</dd></div>
+        <div><dt><kbd>O</kbd><kbd>P</kbd></dt><dd>options et partage</dd></div>
+        <div><dt><kbd>T</kbd><kbd>Origine</kbd></dt><dd>pavé tactile et bouton PS</dd></div>
+        <div><dt><kbd>M</kbd></dt><dd>couper le micro</dd></div>
+        <div><dt><kbd>Échap</kbd></dt><dd>quitter la partie</dd></div>
+        <div><dt><kbd>F11</kbd></dt><dd>plein écran</dd></div>
       </dl>
-      <p class="note">Pas encore gérés : H.265 et HDR, vibrations, micro, glissement sur le pavé tactile, code de connexion utilisateur.</p>
+    </section>
+
+    <section id="aide">
+      <h2>Si ça bloque</h2>
+      <details>
+        <summary>L'association est refusée ou la console ne répond pas</summary>
+        <p>Laisse l'écran « Associer un appareil » ouvert sur la console, et vérifie que le PC est sur le même réseau. Le code à 8 chiffres change à chaque fois.</p>
+      </details>
+      <details>
+        <summary>La console ne se réveille pas</summary>
+        <p>Active l'allumage par le réseau dans les réglages du mode repos.</p>
+      </details>
+      <details>
+        <summary>La console est injoignable à distance</summary>
+        <p>Vérifie les ports de la box et l'adresse à distance dans la fiche de la console, ou passe par un VPN.</p>
+      </details>
+      <details>
+        <summary>Windows affiche un avertissement à l'installation</summary>
+        <p>Les fichiers ne sont pas signés. Le code source est public si tu veux le vérifier ou le construire toi-même.</p>
+      </details>
     </section>
   </main>
 
   <footer>Projet libre (AGPL-3.0), non officiel, sans lien avec Sony. PS4 et PS5 sont des marques de Sony.</footer>
+  <script src="trajet.js"></script>
   <script src="version.js"></script>
 </body>
 </html>
