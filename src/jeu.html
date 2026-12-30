@@ -8,7 +8,18 @@
 </head>
 <body>
   <canvas id="ecran" width="1280" height="720"></canvas>
+  <video id="hdr" muted autoplay playsinline hidden></video>
   <p id="info" role="status">Connexion…</p>
+  <p id="etat-micro" role="status" hidden></p>
+  <form id="saisie-code" hidden>
+    <label for="code">Code de connexion de l’utilisateur (4 chiffres)</label>
+    <input id="code" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="off" required>
+    <p id="erreur-code" role="alert"></p>
+    <button type="submit">Valider</button>
+    <button type="button" id="abandon">Annuler</button>
+  </form>
+  <script src="peripheriques.js"></script>
   <script src="jeu.js"></script>
+  <script src="micro.js"></script>
 </body>
 </html>

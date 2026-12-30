@@ -134,6 +134,7 @@ ipcMain.handle('associer', async (_e, { id, compte, pin }) => {
 function finPartie(p, texte) {
   if (partie !== p) return;
   partie = null;
+  p.code?.(null);
   p.flux?.arreter();
   if (!p.fenetre.isDestroyed()) p.fenetre.destroy();
   if (fenetre.isDestroyed()) return;
@@ -158,19 +159,39 @@ ipcMain.handle('natif', (_e, id) => {
   });
   vue.removeMenu();
   pleinEcranF11(vue);
-  const p = { fenetre: vue, flux: null };
+  const p = { fenetre: vue, flux: null, code: null };
   partie = p;
+  autoriserManette(vue);
   const envoyer = (canal, valeur) => { if (!vue.isDestroyed()) vue.webContents.send(canal, valeur); };
   vue.on('closed', () => finPartie(p));
   vue.webContents.once('did-finish-load', async () => {
     try {
-      const flux = await preparer(console_, cles, (t) => envoyer('info', t), () => partie !== p);
+      // Ouvre la manette PlayStation (vibrations, gâchettes, pavé tactile) : demande un « geste ».
+      vue.webContents.executeJavaScript('brancherManette()', true).catch(() => {});
+      let codec = console_.codec || 'h264';
+      if (codec !== 'h264' && !(await vue.webContents.executeJavaScript(`codecPris('${codec === 'h265-hdr' ? 'h265-hdr' : 'h265'}')`))) {
+        codec = 'h264';
+        dialog.showMessageBox(vue, { message: 'Ce PC ne décode pas le H.265 : la partie continue en H.264.' });
+      }
+      const demanderCode = (incorrect) => new Promise((resolve) => {
+        if (partie !== p) return resolve(null);
+        p.code = resolve;
+        envoyer('demande-code', incorrect);
+      });
+      const flux = await preparer(console_, cles, (t) => envoyer('info', t), () => partie !== p,
+        { codec, micro: Boolean(console_.micro), demanderCode });
       if (partie !== p) return flux.arreter();
       p.flux = flux;
       if (!flux.loin) retenirIpPublique(console_.id);
+      envoyer('options', { codec, micro: Boolean(console_.micro) });
+      flux.on('vibration', (v) => envoyer('vibration', v));
+      flux.on('gachettes', (g) => envoyer('gachettes', g));
       flux.on('video', (image) => envoyer('video', image));
       flux.on('audio', (trame) => envoyer('audio', trame));
-      flux.on('pret', () => envoyer('info', 'En attente de la première image…'));
+      flux.on('pret', () => {
+        envoyer('info', 'En attente de la première image…');
+        if (p.micro !== undefined) flux.micro(p.micro); // micro prêt avant la console
+      });
       flux.on('fin', (raison) => finPartie(p, raison));
       envoyer('info', 'Démarrage du flux…');
       await flux.demarrer();
@@ -186,7 +207,30 @@ ipcMain.on('manette', (e, m) => {
   if (deLaPartie(e) && Array.isArray(m?.sticks) && m.boutons) partie.flux?.manette?.maj(m);
 });
 ipcMain.on('image-cle', (e) => { if (deLaPartie(e) && partie.flux?.manette) partie.flux.demanderImageCle(); });
+ipcMain.on('code', (e, code) => {
+  if (!deLaPartie(e) || !partie.code || !/^\d{4}$/.test(code)) return;
+  const repondre = partie.code;
+  partie.code = null;
+  repondre(code);
+});
+ipcMain.on('micro', (e, actif) => {
+  if (!deLaPartie(e)) return;
+  partie.micro = Boolean(actif);
+  partie.flux?.micro(partie.micro);
+});
+ipcMain.on('trame-micro', (e, trame) => { if (deLaPartie(e) && trame instanceof Uint8Array) partie.flux?.trameMicro(trame); });
 ipcMain.on('quitter', (e) => { if (deLaPartie(e)) finPartie(partie); });
+
+// WebHID : seules les manettes Sony sont ouvertes à la fenêtre de jeu.
+function autoriserManette(vue) {
+  const s = vue.webContents.session;
+  s.setDevicePermissionHandler((d) => d.deviceType === 'hid' && d.device.vendorId === 0x054c);
+  s.removeAllListeners('select-hid-device');
+  s.on('select-hid-device', (e, details, choisir) => {
+    e.preventDefault();
+    choisir(details.deviceList.find((d) => d.vendorId === 0x054c)?.deviceId || '');
+  });
+}
 
 function pleinEcranF11(f) {
   f.webContents.on('before-input-event', (e, touche) => {

@@ -8,9 +8,9 @@ const { Flux } = require('./flux');
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // À distance, on réduit le débit pour ménager la connexion.
-const profil = (loin) => ({ largeur: 1280, hauteur: 720, images: 60, debit: loin ? 5000 : 10000, rtt: loin ? 50 : 1 });
+const profil = (loin, codec) => ({ largeur: 1280, hauteur: 720, images: 60, debit: loin ? 5000 : 10000, rtt: loin ? 50 : 1, codec });
 
-async function preparer(console_, { cle, cleRp }, dire, annulee) {
+async function preparer(console_, { cle, cleRp }, dire, annulee, { codec = 'h264', micro = false, demanderCode } = {}) {
   const trajet = await joindre(console_);
   const { cible, loin } = trajet;
   let { etat } = trajet;
@@ -30,11 +30,12 @@ async function preparer(console_, { cle, cleRp }, dire, annulee) {
   dire('Ouverture de la session…');
   for (let essai = 1; ; essai++) {
     try {
-      const flux = new Flux(cible, await ouvrirSession(cible, cle, cleRp), profil(loin));
+      const session = await ouvrirSession(cible, cle, cleRp, { codec, demanderCode });
+      const flux = new Flux(cible, session, { ...profil(loin, codec), micro });
       flux.loin = loin;
       return flux;
     } catch (e) {
-      if (essai === 3 || annulee()) throw e;
+      if (essai === 3 || e.annule || annulee()) throw e;
       await pause(2000);
     }
   }

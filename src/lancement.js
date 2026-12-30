@@ -13,12 +13,14 @@ function validerConsole({ nom, ip, distante }) {
 }
 
 // Met au propre une console venant de la page ou du fichier de configuration.
-const normaliser = ({ id, nom, ip, type, plein, cles, distante, distanteAuto }) => ({
+const normaliser = ({ id, nom, ip, type, plein, cles, distante, distanteAuto, codec, micro }) => ({
   id: String(id || ''),
   nom: String(nom || '').trim(),
   ip: String(ip || '').trim(),
   type: type === 'ps4' ? 'ps4' : 'ps5',
   plein: Boolean(plein),
+  ...(type !== 'ps4' && ['h265', 'h265-hdr'].includes(codec) && { codec }), // H.265 : PS5 seulement
+  ...(micro && { micro: true }),
   ...(String(distante || '').trim() && { distante: String(distante).trim() }),
   ...(distanteAuto && distante && { distanteAuto: true }), // remplie par l'appli
   ...(typeof cles === 'string' && cles && { cles }), // clés d'association (chiffrées)
