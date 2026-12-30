@@ -2,7 +2,7 @@
 
 Lecture à distance PS4 / PS5 sur Windows ARM64. Projet non officiel, sans lien avec Sony.
 
-**Version bêta, jamais encore essayée sur une vraie console.**
+**Version bêta, essayée sur une vraie console : tout fonctionne.**
 
 Site : <https://rc9b8hcntp-svg.github.io/remote-playARM64/>
 
