@@ -2,7 +2,7 @@
   "name": "salon-distant",
   "productName": "Salon Distant",
   "version": "1.1.0",
-  "description": "Lanceur pour chiaki-ng sur Windows ARM64",
+  "description": "Lecture à distance PS4 / PS5 sur Windows ARM64",
   "author": "Maxence",
   "private": true,
   "license": "AGPL-3.0-only",

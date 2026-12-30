@@ -3,6 +3,7 @@ const tous = (s) => document.querySelectorAll(s);
 const LIBELLES = { allumee: 'Allumée', veille: 'En veille', injoignable: 'Injoignable', inconnu: 'État inconnu' };
 let consoles = [];
 let fiche = null; // console en cours de modification
+let chiakiActif = false;
 
 const dire = (texte) => { $('message').textContent = texte || ''; };
 
@@ -24,16 +25,16 @@ function carte(c) {
   const article = creer('article');
   const statut = creer('p', 'Recherche…', 'statut');
   statut.dataset.id = c.id;
-  const jouer = bouton('JOUER', async () => { dire(''); dire(await window.salon.jouer(c.id)); }, 'principal jouer');
-  article.append(creer('span', c.type.toUpperCase(), 'type'), creer('h2', c.nom), creer('p', c.ip, 'aide'), statut,
-    jouer,
-    bouton(c.associee ? 'Jouer sans chiaki-ng (bêta)' : 'Associer (bêta, sans chiaki-ng)', async () => {
-      dire('');
-      if (c.associee) return dire(await window.salon.natif(c.id));
-      fiche = c;
-      $('erreur-association').textContent = '';
-      $('association').showModal();
-    }),
+  const associer = () => {
+    fiche = c;
+    $('erreur-association').textContent = '';
+    $('association').showModal();
+  };
+  const natif = async () => { dire(''); if (c.associee) dire(await window.salon.natif(c.id)); else associer(); };
+  const jouer = bouton('JOUER', chiakiActif ? async () => { dire(''); dire(await window.salon.jouer(c.id)); } : natif, 'principal jouer');
+  article.append(creer('span', c.type.toUpperCase(), 'type'), creer('h2', c.nom), creer('p', c.ip, 'aide'), statut, jouer,
+    ...(chiakiActif ? [bouton(c.associee ? 'Jouer sans chiaki-ng (bêta)' : 'Associer (bêta, sans chiaki-ng)', natif)]
+      : [bouton(c.associee ? 'Associer à nouveau' : 'Associer', associer)]),
     bouton('Modifier', () => ouvrirFiche(c)));
   return article;
 }
@@ -49,10 +50,12 @@ async function actualiserStatuts() {
 async function rafraichir() {
   const etat = await window.salon.etat();
   consoles = etat.consoles;
+  chiakiActif = etat.chiakiActif;
+  for (const e of tous('.chiaki')) e.hidden = !chiakiActif;
   $('consoles').replaceChildren(...(consoles.length ? consoles.map(carte)
-    : [creer('p', 'Aucune console. Associe-la dans chiaki-ng, puis ajoute-la ici.', 'aide')]));
+    : [creer('p', 'Aucune console. Ajoute-la ou recherche-la sur le réseau.', 'aide')]));
   const { exe, version, origine } = etat.chiaki;
-  $('alerte').hidden = Boolean(exe);
+  $('alerte').hidden = !chiakiActif || Boolean(exe);
   const sources = { choisi: 'choisi à la main', lanceur: `installé par le lanceur ${version}`, systeme: 'installé sur Windows' };
   $('chemin').textContent = exe ? `${exe} (${sources[origine]})` : 'chiaki-ng non trouvé';
   $('version').textContent = `Salon Distant ${etat.version}`;

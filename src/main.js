@@ -12,6 +12,8 @@ const { preparer } = require('./natif/partie');
 const racine = () => app.getPath('userData');
 const fichierConfig = () => path.join(racine(), 'config.json');
 const fetchReseau = (url, options) => net.fetch(url, options);
+// chiaki-ng est désactivé : remettre true pour retrouver l'installation et le lancement.
+const CHIAKI_ACTIF = false;
 let fenetre;
 let enCours = false; // chiaki-ng est ouvert par le lanceur
 let installationEnCours = false;
@@ -39,9 +41,10 @@ function etatChiaki() {
 }
 
 // La page ne reçoit jamais les clés, seulement « associée ou non ».
-const etat = () => ({ consoles: lireConfig().consoles.map(({ cles, ...c }) => ({ ...c, associee: Boolean(cles) })), chiaki: etatChiaki(), version: app.getVersion() });
+const etat = () => ({ consoles: lireConfig().consoles.map(({ cles, ...c }) => ({ ...c, associee: Boolean(cles) })), chiakiActif: CHIAKI_ACTIF, chiaki: etatChiaki(), version: app.getVersion() });
 
 function lancer(args, nom) {
+  if (!CHIAKI_ACTIF) return 'chiaki-ng est désactivé.';
   const { exe } = etatChiaki();
   if (!exe) return "Installe d'abord chiaki-ng (onglet Réglages).";
   if (enCours) return 'chiaki-ng est déjà ouvert.';
@@ -180,6 +183,7 @@ ipcMain.handle('chercher', () => chercher().catch(() => []));
 ipcMain.handle('ouvrir', () => lancer([]));
 
 ipcMain.handle('installer', async () => {
+  if (!CHIAKI_ACTIF) return 'chiaki-ng est désactivé.';
   if (enCours) return "Ferme chiaki-ng avant de l'installer.";
   if (installationEnCours) return 'Installation déjà en cours.';
   installationEnCours = true;

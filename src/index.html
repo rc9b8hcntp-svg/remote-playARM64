@@ -25,15 +25,15 @@
       <div class="actions">
         <button type="button" id="ajouter">Ajouter une console</button>
         <button type="button" id="chercher">Rechercher sur le réseau</button>
-        <button type="button" class="ouvrir">Associer dans chiaki-ng</button>
+        <button type="button" class="ouvrir chiaki" hidden>Associer dans chiaki-ng</button>
       </div>
       <div id="trouvees"></div>
     </section>
 
     <section id="reglages" hidden>
-      <h2>chiaki-ng</h2>
-      <p id="chemin"></p>
-      <div class="actions">
+      <h2 class="chiaki" hidden>chiaki-ng</h2>
+      <p id="chemin" class="chiaki" hidden></p>
+      <div class="actions chiaki" hidden>
         <button type="button" class="principal installer">Installer / mettre à jour</button>
         <button type="button" id="verifier">Vérifier les mises à jour</button>
         <button type="button" class="ouvrir">Ouvrir chiaki-ng</button>
@@ -53,7 +53,7 @@
   <dialog id="fiche">
     <form id="formulaire" method="dialog">
       <h2 id="titre-fiche"></h2>
-      <label for="nom">Nom de la console (comme dans chiaki-ng)</label>
+      <label for="nom">Nom de la console</label>
       <input id="nom" autocomplete="off">
       <label for="ip">Adresse IP de la console</label>
       <input id="ip" autocomplete="off" placeholder="192.168.1.20">
@@ -70,9 +70,9 @@
   </dialog>
   <dialog id="association">
     <form id="form-association" method="dialog">
-      <h2>Associer sans chiaki-ng (bêta)</h2>
+      <h2>Associer la console</h2>
       <p class="aide">Sur la console : Réglages, puis Système, Lecture à distance, Associer un appareil (PS4 : Réglages de lecture à distance, Ajouter un appareil).</p>
-      <label for="compte">Account ID PSN (en base64, comme dans chiaki-ng)</label>
+      <label for="compte">Account ID PSN (en base64)</label>
       <input id="compte" autocomplete="off">
       <label for="pin">Code à 8 chiffres affiché par la console</label>
       <input id="pin" autocomplete="off" inputmode="numeric" maxlength="8">
