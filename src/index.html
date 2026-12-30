@@ -61,7 +61,14 @@
       <input id="distante" autocomplete="off" placeholder="Remplie automatiquement depuis chez toi">
       <label for="type">Modèle</label>
       <select id="type"><option value="ps5">PS5</option><option value="ps4">PS4</option></select>
+      <label for="codec" class="ps5">Vidéo</label>
+      <select id="codec" class="ps5">
+        <option value="h264">H.264 (le plus compatible)</option>
+        <option value="h265">H.265</option>
+        <option value="h265-hdr">H.265 HDR (écran HDR)</option>
+      </select>
       <label class="case"><input type="checkbox" id="plein"> Jouer en plein écran</label>
+      <label class="case"><input type="checkbox" id="micro"> Utiliser le micro (touche M pour le couper)</label>
       <p id="erreur" role="alert"></p>
       <div class="actions">
         <button type="submit" class="principal">Enregistrer</button>

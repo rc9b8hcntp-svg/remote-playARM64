@@ -16,6 +16,11 @@ function evenement(nom, valeur) {
   return Buffer.from([0x80, relache, valeur]);
 }
 
+// Doigt sur le pavé tactile (feedback.c) : x de 0 à 1919, y selon la console.
+function toucher(appuye, id, x, y) {
+  return Buffer.from([appuye ? 0xd0 : 0xc0, id & 0x7f, x >> 4, ((x & 0xf) << 4) | (y >> 8), y & 0xff]);
+}
+
 // Sticks (-32767..32767) ; capteurs de mouvement au repos.
 function etatSticks([gx, gy, dx, dy], ps5) {
   const b = Buffer.alloc(ps5 ? 28 : 25);
@@ -32,7 +37,7 @@ function etatSticks([gx, gy, dx, dy], ps5) {
 
 class Manette {
   constructor(takion, ps5) {
-    Object.assign(this, { takion, ps5, sequenceEtat: 0, sequenceHistorique: 0, historique: [], boutons: {}, sticks: [0, 0, 0, 0] });
+    Object.assign(this, { takion, ps5, sequenceEtat: 0, sequenceHistorique: 0, historique: [], boutons: {}, sticks: [0, 0, 0, 0], doigts: [null, null], prochainDoigt: 0 });
     this.minuteur = setInterval(() => this.envoyerSticks(), 200);
   }
 
@@ -40,9 +45,35 @@ class Manette {
     this.takion.retour(T.ETAT, this.sequenceEtat++, 0, etatSticks(this.sticks, this.ps5));
   }
 
-  // etat : { sticks: [4], boutons: { croix: 255, l2: 128, ... } }
-  maj({ sticks, boutons }) {
+  // doigts : deux emplacements, { id, x, y } (x et y de 0 à 1) ou null.
+  majDoigts(doigts) {
+    const hauteur = this.ps5 ? 1079 : 941;
+    const borne = (v, max) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * max);
     let change = false;
+    for (let i = 0; i < 2; i++) {
+      const avant = this.doigts[i];
+      const d = doigts[i];
+      if (avant && (!d || d.id !== avant.source)) {
+        this.historique.unshift(toucher(false, avant.id, avant.x, avant.y));
+        this.doigts[i] = null;
+        change = true;
+      }
+      if (!d) continue;
+      const x = borne(d.x, 1919);
+      const y = borne(d.y, hauteur);
+      const ancien = this.doigts[i];
+      if (ancien && ancien.x === x && ancien.y === y) continue;
+      const id = ancien ? ancien.id : this.prochainDoigt++ & 0x7f;
+      this.doigts[i] = { source: d.id, id, x, y };
+      this.historique.unshift(toucher(true, id, x, y));
+      change = true;
+    }
+    return change;
+  }
+
+  // etat : { sticks: [4], boutons: { croix: 255, l2: 128, ... }, doigts: [2] }
+  maj({ sticks, boutons, doigts = [] }) {
+    let change = this.majDoigts(doigts);
     for (const nom of [...Object.keys(BOUTONS), 'l2', 'r2']) {
       const gachette = nom === 'l2' || nom === 'r2';
       let v = Math.max(0, Math.min(255, Math.round(boutons[nom] || 0)));
@@ -65,4 +96,4 @@ class Manette {
   fermer() { clearInterval(this.minuteur); }
 }
 
-module.exports = { Manette, evenement, etatSticks };
+module.exports = { Manette, evenement, etatSticks, toucher };

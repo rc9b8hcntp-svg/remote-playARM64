@@ -191,6 +191,28 @@ class Takion extends EventEmitter {
     this.socket.send(b);
   }
 
+  // Micro (audiosender.c) : la nouvelle trame, puis les deux précédentes en cas de perte.
+  micro(trame, ps5) {
+    if (!this.local) return;
+    const [avant, encoreAvant] = this.anciennes || [trame, trame];
+    this.anciennes = [trame, avant];
+    const tete = ps5 ? 20 : 19;
+    const b = Buffer.alloc(tete + 3 * trame.length);
+    const n = this.trameMicro || 0;
+    this.trameMicro = (n + 1) & 0xffff;
+    b[0] = T.AUDIO;
+    b.writeUInt16BE(n, 1);
+    b.writeUInt16BE((n + 1) & 0xffff, 3);
+    b.writeUInt32BE(0x22821, 5); // 3 unités de 40 octets, dont 2 de redondance
+    b[9] = 5; // Opus
+    Buffer.concat([trame, encoreAvant, avant]).copy(b, tete);
+    const position = this.avancer(b.length - tete + 16);
+    this.local.xor(position + 16, b.subarray(tete));
+    b.writeUInt32BE(position % 0x100000000, 14);
+    this.local.gmac(position, b).copy(b, 10);
+    this.socket.send(b);
+  }
+
   // Les positions arrivent sur 32 bits : on suit les débordements.
   positionComplete(basse) {
     const base = this.positionRecue - (this.positionRecue % 0x100000000);
@@ -223,6 +245,7 @@ class Takion extends EventEmitter {
       this.vus.add(seq);
       if (this.vus.size > 256) this.vus.delete(this.vus.values().next().value);
       if (contenu[8] === 0) this.emit('message', contenu.subarray(9)); // 0 : protobuf
+      else this.emit('retour', contenu[8], contenu.subarray(9)); // vibrations, gâchettes…
     }
   }
 

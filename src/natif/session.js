@@ -36,6 +36,10 @@ function chiffrer(type, { cle, ambassadeur }, compteur, donnees, dechiffrer = fa
   return cfb(cle, iv, donnees, dechiffrer);
 }
 
+// Messages du canal de contrôle (ctrl.c).
+const CTRL = { CODE_DEMANDE: 0x4, CONNEXION: 0x5, DUALSENSE: 0x13, CODE_REPONSE: 0x8004 };
+const TYPES_VIDEO = { h264: 1, h265: 2, 'h265-hdr': 3 };
+
 function message(type, contenu = Buffer.alloc(0)) {
   const tete = Buffer.alloc(8);
   tete.writeUInt32BE(contenu.length, 0);
@@ -73,7 +77,9 @@ function requete(ip, chemin, lignes, delai = 5000) {
 const lireIdSession = (b) => (b[0] === 0x4a ? b : b.subarray(1)).toString().replace(/[^A-Za-z0-9].*$/s, '');
 
 // cle : clé d'enregistrement ; cleRp : en hexadécimal (résultat de l'appairage).
-async function ouvrirSession({ ip, type }, cle, cleRp) {
+// codec : 'h264', 'h265' ou 'h265-hdr' (PS5). demanderCode(incorrect) : code de connexion de
+// l'utilisateur, demandé par la console ; rend null si la saisie est abandonnée.
+async function ouvrirSession({ ip, type }, cle, cleRp, { codec = 'h264', demanderCode } = {}) {
   const init = await requete(ip, `/sie/${type}/rp/sess/init`, [
     'Connection: close', 'Content-Length: 0',
     `RP-Registkey: ${Buffer.from(cle).toString('hex')}`, `Rp-Version: ${VERSIONS[type]}`,
@@ -93,15 +99,36 @@ async function ouvrirSession({ ip, type }, cle, cleRp) {
     'RP-ControllerType: 3', 'RP-ClientType: 11', `RP-OSType: ${b64(Buffer.from('Win10.0.0\0'))}`,
     'RP-ConPath: 1', `RP-StartBitrate: ${b64(Buffer.alloc(4))}`,
   ];
-  if (type === 'ps5') lignes.push('RP-PadProcNo: 3', `RP-StreamingType: ${b64(Buffer.from([1, 0, 0, 0]))}`); // H.264
+  if (type === 'ps5') lignes.push('RP-PadProcNo: 3', `RP-StreamingType: ${b64(Buffer.from([TYPES_VIDEO[codec] || 1, 0, 0, 0]))}`);
   const { socket, entetes, reste } = await requete(ip, `/sie/${type}/rp/sess/ctrl`, lignes);
   let recus = entetes['rp-server-type'] ? 1 : 0;
 
+  const envoyerCtrl = (genre, contenu) => {
+    if (!socket.destroyed) socket.write(message(genre, chiffrer(type, s, envois++, Buffer.from(contenu))));
+  };
+
   return new Promise((resolve, reject) => {
     let tampon = Buffer.alloc(0);
-    socket.setTimeout(10000, () => { socket.destroy(); reject(new Error('Pas d’identifiant de session')); });
+    let saisie = false; // le code de l'utilisateur est en cours de saisie
+    let ouverte = false;
+    const echec = (m, annule = false) => { socket.destroy(); reject(Object.assign(new Error(m), { annule })); };
+    socket.setTimeout(10000, () => echec('Pas d’identifiant de session'));
     socket.removeAllListeners('close');
     socket.on('close', () => reject(new Error('Canal de contrôle fermé')));
+
+    const saisirCode = async (incorrect) => {
+      if (saisie) return;
+      if (!demanderCode) return echec('La console demande le code de connexion de l’utilisateur', true);
+      saisie = true;
+      socket.setTimeout(0); // on laisse le temps de taper
+      const code = await demanderCode(incorrect);
+      saisie = false;
+      if (socket.destroyed) return;
+      if (!code) return echec('Code de connexion non saisi', true);
+      socket.setTimeout(10000);
+      envoyerCtrl(CTRL.CODE_REPONSE, String(code));
+    };
+
     const lire = (d) => {
       tampon = Buffer.concat([tampon, d]);
       while (tampon.length >= 8 && tampon.length >= 8 + tampon.readUInt32BE(0)) {
@@ -110,9 +137,21 @@ async function ouvrirSession({ ip, type }, cle, cleRp) {
         const contenu = fin > 8 ? chiffrer(type, s, recus++, tampon.subarray(8, fin), true) : Buffer.alloc(0);
         tampon = tampon.subarray(fin);
         if (genre === 0xfe) socket.write(message(0x1fe));
-        if (genre === 0x4) { socket.destroy(); return reject(new Error('La console demande le code de connexion de l’utilisateur')); }
-        if (genre === 0x33) {
-          socket.on('error', () => {}); socket.setTimeout(0); resolve({ socket, idSession: lireIdSession(contenu), chiffrement: s }); }
+        if (genre === CTRL.CODE_DEMANDE) {
+          if (ouverte) return echec('La console redemande le code de connexion');
+          saisirCode(false);
+        }
+        if (genre === CTRL.CONNEXION && contenu[0] === 1 && !ouverte) saisirCode(true);
+        if (genre === 0x33 && !ouverte) {
+          ouverte = true;
+          socket.on('error', () => {});
+          socket.setTimeout(0);
+          if (type === 'ps5') { // vibrations haptiques et gâchettes adaptatives
+            envoyerCtrl(CTRL.DUALSENSE, [0x00, 0x40, 0x00]);
+            envoyerCtrl(0x11, [0xa0, 0xab, 0x51, 0xbd, 0xd1, 0x7e, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0]);
+          }
+          resolve({ socket, idSession: lireIdSession(contenu), chiffrement: s, envoyerCtrl });
+        }
       }
     };
     socket.on('data', lire);

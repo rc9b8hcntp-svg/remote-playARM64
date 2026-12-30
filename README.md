@@ -2,7 +2,7 @@
 
 Lecture à distance PS4 / PS5 sur Windows ARM64. Projet non officiel, sans lien avec Sony.
 
-**Version bêta, jamais encore essayée sur une vraie console.** Vidéo H.264 720p, son stéréo, manette et clavier.
+**Version bêta, jamais encore essayée sur une vraie console.** Vidéo 720p (H.264, ou H.265 / HDR sur PS5), son stéréo, manette et clavier.
 
 Site : <https://rc9b8hcntp-svg.github.io/remote-playARM64/>
 
@@ -14,7 +14,17 @@ Site : <https://rc9b8hcntp-svg.github.io/remote-playARM64/>
 Clavier : ZQSD (stick gauche), IJKL (stick droit), flèches (croix directionnelle), Entrée (✕), Retour arrière (○),
 C (□), V (△), A / E (L1 / R1), 1 / 3 (L2 / R2), O (options), P (partage), T (pavé tactile), Origine (PS).
 
-Pas encore géré : H.265 / HDR, vibrations, gâchettes adaptatives, micro, pavé tactile au doigt, code de connexion utilisateur.
+Touche M : couper ou rouvrir le micro (s'il est activé dans la fiche de la console).
+
+## Fonctions
+- **H.265 / HDR** (PS5) : à choisir dans la fiche de la console (« Vidéo »). Si le PC ne décode pas le H.265, la
+  partie continue en H.264. Le HDR demande un écran HDR avec le HDR activé dans Windows.
+- **Vibrations** : DualSense, DualShock 4 et manettes compatibles. Les vibrations haptiques de la PS5 sont converties
+  en vibrations classiques.
+- **Gâchettes adaptatives** : DualSense.
+- **Pavé tactile au doigt** : DualSense et DualShock 4, deux doigts.
+- **Micro** : à activer dans la fiche de la console ; bouton micro de la DualSense ou touche M.
+- **Code de connexion utilisateur** : demandé à l'écran si ton compte sur la console en a un.
 
 ## Jouer loin de chez soi
 Chez toi : associe la console, vérifie que **JOUER** marche, puis mets la console en mode repos avec Internet et

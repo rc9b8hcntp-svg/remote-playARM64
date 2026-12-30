@@ -63,11 +63,20 @@ async function rafraichir() {
   actualiserStatuts();
 }
 
+// H.265 et HDR n'existent que sur PS5.
+function choixCodec() {
+  for (const e of tous('.ps5')) e.hidden = $('type').value !== 'ps5';
+}
+$('type').addEventListener('change', choixCodec);
+
 function ouvrirFiche(c = { id: '', nom: '', ip: '', distante: '', type: 'ps5', plein: true }) {
   fiche = c;
   $('titre-fiche').textContent = c.id ? 'Modifier la console' : 'Ajouter une console';
   for (const champ of ['nom', 'ip', 'distante', 'type']) $(champ).value = c[champ] || '';
   $('plein').checked = c.plein;
+  $('codec').value = c.codec || 'h264';
+  $('micro').checked = Boolean(c.micro);
+  choixCodec();
   $('erreur').textContent = '';
   $('supprimer').hidden = !c.id;
   $('fiche').showModal();
@@ -75,7 +84,7 @@ function ouvrirFiche(c = { id: '', nom: '', ip: '', distante: '', type: 'ps5', p
 
 $('formulaire').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const erreur = await window.salon.enregistrer({ id: fiche.id, nom: $('nom').value, ip: $('ip').value, distante: $('distante').value, type: $('type').value, plein: $('plein').checked });
+  const erreur = await window.salon.enregistrer({ id: fiche.id, nom: $('nom').value, ip: $('ip').value, distante: $('distante').value, type: $('type').value, plein: $('plein').checked, codec: $('codec').value, micro: $('micro').checked });
   $('erreur').textContent = erreur || '';
   if (!erreur) { $('fiche').close(); $('trouvees').replaceChildren(); rafraichir(); }
 });
