@@ -4,6 +4,8 @@ Lecture à distance PS4 / PS5 sur Windows ARM64. Projet non officiel, sans lien 
 
 **Version bêta, jamais encore essayée sur une vraie console.** Vidéo H.264 720p, son stéréo, manette et clavier.
 
+Site : <https://rc9b8hcntp-svg.github.io/remote-playARM64/>
+
 ## Utilisation
 1. Ajouter la console (ou la rechercher sur le réseau).
 2. **Associer** (une seule fois) : Account ID PSN et code à 8 chiffres affiché par la console.

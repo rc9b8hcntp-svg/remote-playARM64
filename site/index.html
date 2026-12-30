@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salon Distant</title>
+  <meta name="description" content="Jouer à sa PS4 ou PS5 depuis un PC Windows ARM64. Projet libre et non officiel, en bêta.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a class="nom" href="#">Salon Distant</a>
+    <nav>
+      <a href="#etapes">Démarrer</a>
+      <a href="#loin">À distance</a>
+      <a href="#clavier">Clavier</a>
+      <a href="https://github.com/rc9b8hcntp-svg/remote-playARM64">Code source</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="accroche">
+      <h1>Ta console reste au salon.<br><span>Toi, pas forcément.</span></h1>
+      <p>Joue à ta PS4 ou ta PS5 depuis un PC Windows ARM64, avec une manette ou le clavier.</p>
+      <p class="boutons">
+        <a id="installeur" class="bouton" href="https://github.com/rc9b8hcntp-svg/remote-playARM64/releases/latest">Télécharger</a>
+        <a id="portable" href="https://github.com/rc9b8hcntp-svg/remote-playARM64/releases/latest">Version portable</a>
+      </p>
+      <p class="note"><span id="version">Dernière version</span> · Windows ARM64 · <strong>Bêta : pas encore essayée sur une vraie console.</strong></p>
+      <img src="capture.png" width="1100" height="720" alt="L'application : la fiche d'une PS5 avec son bouton JOUER">
+    </section>
+
+    <section id="etapes">
+      <h2>Trois étapes, chez toi</h2>
+      <ol>
+        <li><h3>Ajoute ta console</h3><p>Recherche-la sur le réseau, ou saisis son adresse IP.</p></li>
+        <li><h3>Associe-la une fois</h3><p>Ton Account ID PSN et le code à 8 chiffres affiché par la console.</p></li>
+        <li><h3>Clique sur JOUER</h3><p>L'appli réveille la console et affiche le jeu en 720p, avec le son.</p></li>
+      </ol>
+    </section>
+
+    <section id="loin">
+      <h2>Jouer loin de chez toi</h2>
+      <p>L'appli retient l'adresse publique de ta box quand tu joues à la maison. Il reste à préparer deux choses avant de partir :</p>
+      <ul>
+        <li>sur la console, activer en mode repos la connexion à Internet et l'allumage par le réseau ;</li>
+        <li>sur la box, rediriger vers la console <b>TCP 9295</b>, <b>UDP 9295 et 9296</b>, puis <b>UDP 9302</b> (PS5) ou <b>UDP 987</b> (PS4).</li>
+      </ul>
+      <p>Il faut une IPv4 publique non partagée. Ouvrir ces ports rend la console visible depuis Internet : un VPN vers chez toi évite cela.</p>
+    </section>
+
+    <section id="clavier">
+      <h2>Au clavier</h2>
+      <dl>
+        <div><dt>Z Q S D</dt><dd>stick gauche</dd></div>
+        <div><dt>I J K L</dt><dd>stick droit</dd></div>
+        <div><dt>Flèches</dt><dd>croix directionnelle</dd></div>
+        <div><dt>Entrée, Retour</dt><dd>✕ et ○</dd></div>
+        <div><dt>C, V</dt><dd>□ et △</dd></div>
+        <div><dt>A, E, 1, 3</dt><dd>L1, R1, L2, R2</dd></div>
+        <div><dt>O, P, T</dt><dd>options, partage, pavé</dd></div>
+        <div><dt>Échap, F11</dt><dd>quitter, plein écran</dd></div>
+      </dl>
+      <p class="note">Pas encore gérés : H.265 et HDR, vibrations, micro, glissement sur le pavé tactile, code de connexion utilisateur.</p>
+    </section>
+  </main>
+
+  <footer>Projet libre (AGPL-3.0), non officiel, sans lien avec Sony. PS4 et PS5 sont des marques de Sony.</footer>
+  <script src="version.js"></script>
+</body>
+</html>

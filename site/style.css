@@ -1,0 +1,30 @@
+:root { --fond: #10131a; --carte: #1a1f2b; --trait: #2c3342; --texte: #fff; --doux: #aab1c2; --orange: #ff8a3d; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 17px/1.6 "Segoe UI", system-ui, sans-serif; }
+header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding-top: 20px; }
+a { color: var(--texte); text-underline-offset: 4px; }
+a:focus-visible { outline: 3px solid var(--texte); outline-offset: 3px; }
+.nom { color: var(--orange); font-weight: 700; font-size: 20px; text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 15px; }
+nav a { color: var(--doux); text-decoration: none; }
+nav a:hover { color: var(--texte); text-decoration: underline; }
+h1 { margin: 72px 0 16px; font-size: clamp(34px, 7vw, 64px); line-height: 1.08; letter-spacing: -.02em; }
+h1 span { color: var(--orange); }
+h2 { font-size: 28px; line-height: 1.2; margin: 88px 0 20px; }
+h3 { margin: 0 0 4px; font-size: 18px; }
+.boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 28px 0 8px; }
+.bouton { padding: 14px 32px; border-radius: 10px; background: var(--orange); color: var(--fond); font-weight: 700; text-decoration: none; }
+.note { color: var(--doux); font-size: 15px; }
+.note strong { color: var(--texte); }
+img { display: block; width: 100%; height: auto; margin-top: 40px; border: 1px solid var(--trait); border-radius: 16px; }
+ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; padding: 0; margin: 0; list-style: none; counter-reset: etape; }
+ol li { counter-increment: etape; background: var(--carte); border: 1px solid var(--trait); border-radius: 16px; padding: 20px; }
+ol li::before { content: counter(etape); display: block; color: var(--orange); font-size: 40px; font-weight: 700; line-height: 1.2; }
+ol p { margin: 0; color: var(--doux); }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 32px; margin: 0; }
+dl div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--trait); }
+dt { font-weight: 700; }
+dd { margin: 0; color: var(--doux); text-align: right; }
+footer { margin-top: 88px; padding-bottom: 32px; color: var(--doux); font-size: 14px; }
