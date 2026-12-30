@@ -93,3 +93,15 @@ test('clé de session PS4 (vecteur rpcrypt.c)', () => {
   assert.strictEqual(r.ambassadeur.toString('hex'), '92bee219b9d5b1abc6494577a421e9bd');
   assert.strictEqual(r.cle.toString('hex'), '67408c5e65665ad291a832ebe2d90abb');
 });
+
+test('adresse à distance essayée seulement si la maison ne répond pas', async () => {
+  const { joindre } = require('../src/decouverte');
+  const { validerConsole, normaliser } = require('../src/lancement');
+  const c = { ip: '192.168.1.20', distante: 'maison.example' };
+  const chez = await joindre(c, async () => 'allumee');
+  assert.deepStrictEqual([chez.cible.ip, chez.loin], ['192.168.1.20', false]);
+  const loin = await joindre(c, async (x) => (x.ip === 'maison.example' ? 'veille' : 'injoignable'));
+  assert.deepStrictEqual([loin.cible.ip, loin.etat, loin.loin], ['maison.example', 'veille', true]);
+  assert.ok(validerConsole({ nom: 'PS5', ip: '1.2.3.4', distante: 'a b' }));
+  assert.strictEqual(normaliser({ distante: ' x.fr ' }).distante, 'x.fr');
+});

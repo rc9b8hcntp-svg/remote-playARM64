@@ -9,13 +9,15 @@ const { Assembleur } = require('./video');
 const { Manette } = require('./manette');
 const { chiffrer } = require('./session');
 
+// Paquets assez petits pour passer par Internet et les VPN.
+const MTU = 1200;
 const TYPE = { BIG: 0, BANG: 1, HEARTBEAT: 3, IMAGE_PERDUE: 5, FIN: 8, FLUX: 13, FLUX_OK: 14, MANETTE: 21, IDR: 25 };
 
-function cahierDesCharges(ps5, cleEchange, { largeur, hauteur, images, debit }) {
+function cahierDesCharges(ps5, cleEchange, { largeur, hauteur, images, debit, rtt = 1 }) {
   return JSON.stringify({
     sessionId: 'sessionId4321',
     streamResolutions: [{ resolution: { width: largeur, height: hauteur }, maxFps: images, score: 10 }],
-    network: { bwKbpsSent: debit, bwLoss: 0.001, mtu: 1454, rtt: 1, ports: [53, 2053] },
+    network: { bwKbpsSent: debit, bwLoss: 0.001, mtu: MTU, rtt, ports: [53, 2053] },
     slotId: 1,
     appSpecification: {
       minFps: 30, minBandwidth: 0, extTitleId: 'ps3', version: 1, timeLimit: 1,
@@ -72,7 +74,7 @@ class Flux extends EventEmitter {
     this.takion.envoyerDecoupe(1, encoder([[1, TYPE.BIG], [2, [
       [1, this.takion.version], [2, this.session.idSession], [3, specification], [4, Buffer.alloc(4)],
       [5, this.echange.publique], [6, signer(this.cleEchange, this.echange.publique)],
-    ]]]));
+    ]]]), MTU - 50);
     this.delai = setTimeout(() => this.arreter(`La console n'a pas lancé le flux (étape ${this.etape})`), 10000);
   }
 

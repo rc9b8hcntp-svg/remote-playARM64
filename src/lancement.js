@@ -2,20 +2,24 @@
 const path = require('path');
 const fs = require('fs');
 
-function validerConsole({ nom, ip }) {
+const ADRESSE = /^[A-Za-z0-9.:][A-Za-z0-9.:-]*$/;
+
+function validerConsole({ nom, ip, distante }) {
   if (!nom || !ip) return "Remplis le nom et l'adresse IP de la console.";
   if (nom.startsWith('-')) return 'Le nom ne peut pas commencer par un tiret.';
-  if (!/^[A-Za-z0-9.:][A-Za-z0-9.:-]*$/.test(ip)) return "L'adresse IP contient un caractère non autorisé.";
+  if (!ADRESSE.test(ip)) return "L'adresse IP contient un caractère non autorisé.";
+  if (distante && !ADRESSE.test(distante)) return "L'adresse à distance contient un caractère non autorisé.";
   return null;
 }
 
 // Met au propre une console venant de la page ou du fichier de configuration.
-const normaliser = ({ id, nom, ip, type, plein, cles }) => ({
+const normaliser = ({ id, nom, ip, type, plein, cles, distante }) => ({
   id: String(id || ''),
   nom: String(nom || '').trim(),
   ip: String(ip || '').trim(),
   type: type === 'ps4' ? 'ps4' : 'ps5',
   plein: Boolean(plein),
+  ...(String(distante || '').trim() && { distante: String(distante).trim() }),
   ...(typeof cles === 'string' && cles && { cles }), // clés d'association (chiffrées)
 });
 

@@ -4,7 +4,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { validerConsole, normaliser, migrerConfig, construireArguments, trouverChiaki } = require('./lancement');
-const { etatConsole, chercher } = require('./decouverte');
+const { joindre, chercher } = require('./decouverte');
 const { derniereVersion, installer, installationLocale } = require('./installation');
 const { appairer } = require('./natif/appairage');
 const { preparer } = require('./natif/partie');
@@ -174,9 +174,11 @@ function pleinEcranF11(f) {
   });
 }
 
-ipcMain.handle('statut', (_e, id) => {
+ipcMain.handle('statut', async (_e, id) => {
   const console_ = lireConfig().consoles.find((c) => c.id === id);
-  return console_ ? etatConsole(console_) : 'inconnu';
+  if (!console_) return 'inconnu';
+  const { etat, loin } = await joindre(console_);
+  return loin && etat !== 'injoignable' ? `${etat}-loin` : etat;
 });
 
 ipcMain.handle('chercher', () => chercher().catch(() => []));

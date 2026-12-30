@@ -57,6 +57,14 @@ const etatConsole = ({ ip, type }, delai = 1500) => enFile(async () => {
   });
 });
 
+// Essaie l'adresse de la maison, puis l'adresse à distance (« loin »).
+async function joindre(console_, tester = etatConsole) {
+  const etat = await tester(console_);
+  if (etat !== 'injoignable' || !console_.distante) return { cible: console_, etat, loin: false };
+  const cible = { ...console_, ip: console_.distante };
+  return { cible, etat: await tester(cible, 3000), loin: true };
+}
+
 function adressesDiffusion(interfaces = os.networkInterfaces()) {
   const adresses = new Set(['255.255.255.255']);
   for (const i of Object.values(interfaces).flat()) {
@@ -83,4 +91,4 @@ const chercher = (delai = 2500) => enFile(async () => {
   return [...trouvees.values()];
 });
 
-module.exports = { CONSOLES, ouvrirSocket, analyserReponse, adressesDiffusion, etatConsole, chercher };
+module.exports = { CONSOLES, ouvrirSocket, analyserReponse, adressesDiffusion, etatConsole, chercher, joindre };

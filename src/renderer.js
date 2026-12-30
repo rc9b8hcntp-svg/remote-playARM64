@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const tous = (s) => document.querySelectorAll(s);
-const LIBELLES = { allumee: 'Allumée', veille: 'En veille', injoignable: 'Injoignable', inconnu: 'État inconnu' };
+const LIBELLES = { allumee: 'Allumée', veille: 'En veille', injoignable: 'Injoignable', inconnu: 'État inconnu',
+  'allumee-loin': 'Allumée (à distance)', 'veille-loin': 'En veille (à distance)', 'inconnu-loin': 'État inconnu' };
 let consoles = [];
 let fiche = null; // console en cours de modification
 let chiakiActif = false;
@@ -43,7 +44,7 @@ async function actualiserStatuts() {
   for (const e of tous('.statut')) {
     const s = await window.salon.statut(e.dataset.id);
     e.textContent = LIBELLES[s];
-    e.dataset.etat = s;
+    e.dataset.etat = s.replace('-loin', '');
   }
 }
 
@@ -62,10 +63,10 @@ async function rafraichir() {
   actualiserStatuts();
 }
 
-function ouvrirFiche(c = { id: '', nom: '', ip: '', type: 'ps5', plein: true }) {
+function ouvrirFiche(c = { id: '', nom: '', ip: '', distante: '', type: 'ps5', plein: true }) {
   fiche = c;
   $('titre-fiche').textContent = c.id ? 'Modifier la console' : 'Ajouter une console';
-  for (const champ of ['nom', 'ip', 'type']) $(champ).value = c[champ];
+  for (const champ of ['nom', 'ip', 'distante', 'type']) $(champ).value = c[champ] || '';
   $('plein').checked = c.plein;
   $('erreur').textContent = '';
   $('supprimer').hidden = !c.id;
@@ -74,7 +75,7 @@ function ouvrirFiche(c = { id: '', nom: '', ip: '', type: 'ps5', plein: true }) 
 
 $('formulaire').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const erreur = await window.salon.enregistrer({ id: fiche.id, nom: $('nom').value, ip: $('ip').value, type: $('type').value, plein: $('plein').checked });
+  const erreur = await window.salon.enregistrer({ id: fiche.id, nom: $('nom').value, ip: $('ip').value, distante: $('distante').value, type: $('type').value, plein: $('plein').checked });
   $('erreur').textContent = erreur || '';
   if (!erreur) { $('fiche').close(); $('trouvees').replaceChildren(); rafraichir(); }
 });
