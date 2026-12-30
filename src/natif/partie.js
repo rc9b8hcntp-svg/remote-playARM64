@@ -30,7 +30,9 @@ async function preparer(console_, { cle, cleRp }, dire, annulee) {
   dire('Ouverture de la session…');
   for (let essai = 1; ; essai++) {
     try {
-      return new Flux(cible, await ouvrirSession(cible, cle, cleRp), profil(loin));
+      const flux = new Flux(cible, await ouvrirSession(cible, cle, cleRp), profil(loin));
+      flux.loin = loin;
+      return flux;
     } catch (e) {
       if (essai === 3 || annulee()) throw e;
       await pause(2000);

@@ -75,6 +75,14 @@ function adressesDiffusion(interfaces = os.networkInterfaces()) {
   return [...adresses];
 }
 
+// Vrai si la console est sur un réseau directement relié au PC (ni VPN routé, ni Internet).
+function memeReseau(ip, interfaces = os.networkInterfaces()) {
+  if (!net.isIPv4(ip)) return false;
+  const nombre = (a) => a.split('.').reduce((n, o) => n * 256 + Number(o), 0);
+  return Object.values(interfaces).flat().some((i) => i && !i.internal && i.family === 'IPv4'
+    && (nombre(i.address) & nombre(i.netmask)) === (nombre(ip) & nombre(i.netmask)));
+}
+
 const chercher = (delai = 2500) => enFile(async () => {
   const socket = await ouvrirSocket('udp4');
   socket.setBroadcast(true);
@@ -91,4 +99,4 @@ const chercher = (delai = 2500) => enFile(async () => {
   return [...trouvees.values()];
 });
 
-module.exports = { CONSOLES, ouvrirSocket, analyserReponse, adressesDiffusion, etatConsole, chercher, joindre };
+module.exports = { CONSOLES, ouvrirSocket, analyserReponse, adressesDiffusion, etatConsole, chercher, joindre, memeReseau };

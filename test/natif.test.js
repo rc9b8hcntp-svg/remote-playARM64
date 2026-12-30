@@ -105,3 +105,11 @@ test('adresse à distance essayée seulement si la maison ne répond pas', async
   assert.ok(validerConsole({ nom: 'PS5', ip: '1.2.3.4', distante: 'a b' }));
   assert.strictEqual(normaliser({ distante: ' x.fr ' }).distante, 'x.fr');
 });
+
+test('même réseau que la console', () => {
+  const { memeReseau } = require('../src/decouverte');
+  const reseaux = { wifi: [{ family: 'IPv4', internal: false, address: '192.168.1.5', netmask: '255.255.255.0' }] };
+  assert.ok(memeReseau('192.168.1.20', reseaux));
+  assert.ok(!memeReseau('10.0.0.2', reseaux));
+  assert.ok(!memeReseau('maison.example', reseaux));
+});

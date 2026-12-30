@@ -4,7 +4,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { validerConsole, normaliser, migrerConfig, construireArguments, trouverChiaki } = require('./lancement');
-const { joindre, chercher } = require('./decouverte');
+const { joindre, chercher, memeReseau } = require('./decouverte');
 const { derniereVersion, installer, installationLocale } = require('./installation');
 const { appairer } = require('./natif/appairage');
 const { preparer } = require('./natif/partie');
@@ -79,7 +79,11 @@ ipcMain.handle('enregistrer', (_e, donnees) => {
   const config = lireConfig();
   const i = config.consoles.findIndex((c) => c.id === console_.id);
   if (i < 0) config.consoles.push({ ...console_, id: crypto.randomUUID() });
-  else config.consoles[i] = { ...console_, cles: config.consoles[i].cles };
+  else {
+    const { cles, distante, distanteAuto } = config.consoles[i];
+    const auto = distanteAuto && distante === console_.distante;
+    config.consoles[i] = { ...console_, cles, ...(auto && { distanteAuto }) };
+  }
   ecrireConfig(config);
   return null;
 });
@@ -96,6 +100,23 @@ ipcMain.handle('jouer', (_e, id) => {
   return validerConsole(console_) || lancer(construireArguments(console_), console_.nom);
 });
 
+// Retient l'IP publique de la box pour jouer à distance. Seulement depuis le réseau de la console,
+// et sans écraser une adresse saisie à la main.
+async function retenirIpPublique(id) {
+  const trouver = (config) => config.consoles.find((c) => c.id === id && (!c.distante || c.distanteAuto) && memeReseau(c.ip));
+  if (!trouver(lireConfig())) return;
+  try {
+    const r = await net.fetch('https://api.ipify.org', { signal: AbortSignal.timeout(5000) });
+    const ip = (await r.text()).trim();
+    if (!r.ok || !/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)) return;
+    const config = lireConfig();
+    const console_ = trouver(config);
+    if (!console_) return;
+    Object.assign(console_, { distante: ip, distanteAuto: true });
+    ecrireConfig(config);
+  } catch { /* pas d'Internet : on réessaiera à la prochaine partie */ }
+}
+
 ipcMain.handle('associer', async (_e, { id, compte, pin }) => {
   const config = lireConfig();
   const console_ = config.consoles.find((c) => c.id === id);
@@ -105,6 +126,7 @@ ipcMain.handle('associer', async (_e, { id, compte, pin }) => {
     const { cle, cleRp } = await appairer(console_, String(pin).trim(), String(compte).trim());
     console_.cles = safeStorage.encryptString(JSON.stringify({ cle, cleRp })).toString('base64');
     ecrireConfig(config);
+    await retenirIpPublique(id);
     return null;
   } catch (e) { return e.message; }
 });
@@ -145,6 +167,7 @@ ipcMain.handle('natif', (_e, id) => {
       const flux = await preparer(console_, cles, (t) => envoyer('info', t), () => partie !== p);
       if (partie !== p) return flux.arreter();
       p.flux = flux;
+      if (!flux.loin) retenirIpPublique(console_.id);
       flux.on('video', (image) => envoyer('video', image));
       flux.on('audio', (trame) => envoyer('audio', trame));
       flux.on('pret', () => envoyer('info', 'En attente de la première image…'));

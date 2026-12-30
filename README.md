@@ -20,8 +20,9 @@ l'allumage par le réseau activés.
 
 Sur la box : donne une adresse IP locale fixe à la console et redirige vers elle **TCP 9295**, **UDP 9295**,
 **UDP 9296** et **UDP 9302** (PS5) ou **UDP 987** (PS4). Il faut une IPv4 publique non partagée (chez certains
-opérateurs, c'est une option à demander). Puis, dans **Modifier**, saisis l'IP publique de la box dans
-**Adresse à distance**. L'appli essaie d'abord la maison, puis cette adresse, avec un débit réduit à 5 Mbit/s.
+opérateurs, c'est une option à demander). L'appli remplit seule **Adresse à distance** avec cette IP (demandée à
+api.ipify.org) après une association ou une partie jouée chez toi. Une adresse saisie à la main n'est pas remplacée.
+L'appli essaie d'abord la maison, puis cette adresse, avec un débit réduit à 5 Mbit/s.
 
 Ouvrir ces ports rend la console visible depuis Internet. Un VPN vers chez toi (Tailscale, WireGuard) évite cela :
 aucune redirection n'est nécessaire.
