@@ -1,7 +1,7 @@
 // Vecteurs repris des tests de chiaki-ng (test/gkcrypt.c, takion.c, fec_test_cases.inl).
 const test = require('node:test');
 const assert = require('node:assert');
-const { GKCrypt, ecdh, signer, cfb } = require('../src/natif/crypto');
+const { GKCrypt, ecdh, signer } = require('../src/natif/crypto');
 const { reparer, Assembleur } = require('../src/natif/video');
 const { lireAv } = require('../src/natif/takion');
 const { encoder, decoder } = require('../src/natif/protobuf');
@@ -43,16 +43,6 @@ test('GMAC', () => {
   Object.assign(g, { iv: h(v.gkcrypt_iv), base: Buffer.alloc(16), cache: [0, h(v.gkcrypt_key)] });
   assert.strictEqual(g.gmac(0x69a0, h(v.buf)).toString('hex'), v.gmac_expected);
   assert.strictEqual(g.gmac(HAUT, h(v.buf)).toString('hex'), v.gmac_expected_high);
-});
-
-test('CFB identique à OpenSSL', () => {
-  const crypto = require('crypto');
-  const [cle, iv, clair] = [crypto.randomBytes(16), crypto.randomBytes(16), crypto.randomBytes(75)];
-  if (!crypto.getCiphers().includes('aes-128-cfb')) return;
-  const c = crypto.createCipheriv('aes-128-cfb', cle, iv);
-  const attendu = Buffer.concat([c.update(clair), c.final()]);
-  assert.deepStrictEqual(cfb(cle, iv, clair), attendu);
-  assert.deepStrictEqual(cfb(cle, iv, attendu, true), clair);
 });
 
 test('paquet vidéo', () => {

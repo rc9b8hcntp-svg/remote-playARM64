@@ -1,19 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Chiffrement porté de chiaki-ng (gkcrypt.c, ecdh.c).
-// Electron utilise BoringSSL, sans AES-CFB ni secp256k1 : les deux sont donc écrits ici.
+// Le BoringSSL d'Electron n'a pas la courbe secp256k1 : elle est donc écrite ici.
 const crypto = require('crypto');
 
 function cfb(cle, iv, donnees, dechiffrer = false) {
-  const ecb = crypto.createCipheriv('aes-128-ecb', cle, null).setAutoPadding(false);
-  const sortie = Buffer.alloc(donnees.length);
-  let registre = Buffer.from(iv);
-  for (let i = 0; i < donnees.length; i += 16) {
-    const flux = ecb.update(registre);
-    const n = Math.min(16, donnees.length - i);
-    for (let j = 0; j < n; j++) sortie[i + j] = donnees[i + j] ^ flux[j];
-    if (n === 16) registre = Buffer.from((dechiffrer ? donnees : sortie).subarray(i, i + 16));
-  }
-  return sortie;
+  const c = crypto[dechiffrer ? 'createDecipheriv' : 'createCipheriv']('aes-128-cfb', cle, iv);
+  return Buffer.concat([c.update(donnees), c.final()]);
 }
 
 // Addition petit-boutiste sur 128 bits.
