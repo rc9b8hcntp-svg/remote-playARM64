@@ -10,12 +10,13 @@ function validerConsole({ nom, ip }) {
 }
 
 // Met au propre une console venant de la page ou du fichier de configuration.
-const normaliser = ({ id, nom, ip, type, plein }) => ({
+const normaliser = ({ id, nom, ip, type, plein, cles }) => ({
   id: String(id || ''),
   nom: String(nom || '').trim(),
   ip: String(ip || '').trim(),
   type: type === 'ps4' ? 'ps4' : 'ps5',
   plein: Boolean(plein),
+  ...(typeof cles === 'string' && cles && { cles }), // clés d'association (chiffrées)
 });
 
 // Accepte aussi l'ancien format de la version 1.0 (une seule console à la racine).

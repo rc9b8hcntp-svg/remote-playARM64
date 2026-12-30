@@ -5,6 +5,7 @@
   "description": "Lanceur pour chiaki-ng sur Windows ARM64",
   "author": "Maxence",
   "private": true,
+  "license": "AGPL-3.0-only",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",

@@ -68,6 +68,21 @@
       </div>
     </form>
   </dialog>
+  <dialog id="association">
+    <form id="form-association" method="dialog">
+      <h2>Associer sans chiaki-ng (bêta)</h2>
+      <p class="aide">Sur la console : Réglages, puis Système, Lecture à distance, Associer un appareil (PS4 : Réglages de lecture à distance, Ajouter un appareil).</p>
+      <label for="compte">Account ID PSN (en base64, comme dans chiaki-ng)</label>
+      <input id="compte" autocomplete="off">
+      <label for="pin">Code à 8 chiffres affiché par la console</label>
+      <input id="pin" autocomplete="off" inputmode="numeric" maxlength="8">
+      <p id="erreur-association" role="alert"></p>
+      <div class="actions">
+        <button type="submit" class="principal">Associer</button>
+        <button type="button" id="annuler-association">Annuler</button>
+      </div>
+    </form>
+  </dialog>
   <script src="renderer.js"></script>
 </body>
 </html>

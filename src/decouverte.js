@@ -83,4 +83,4 @@ const chercher = (delai = 2500) => enFile(async () => {
   return [...trouvees.values()];
 });
 
-module.exports = { analyserReponse, adressesDiffusion, etatConsole, chercher };
+module.exports = { CONSOLES, ouvrirSocket, analyserReponse, adressesDiffusion, etatConsole, chercher };

@@ -26,7 +26,15 @@ function carte(c) {
   statut.dataset.id = c.id;
   const jouer = bouton('JOUER', async () => { dire(''); dire(await window.salon.jouer(c.id)); }, 'principal jouer');
   article.append(creer('span', c.type.toUpperCase(), 'type'), creer('h2', c.nom), creer('p', c.ip, 'aide'), statut,
-    jouer, bouton('Modifier', () => ouvrirFiche(c)));
+    jouer,
+    bouton(c.associee ? 'Jouer sans chiaki-ng (bêta)' : 'Associer (bêta, sans chiaki-ng)', async () => {
+      dire('');
+      if (c.associee) return dire(await window.salon.natif(c.id));
+      fiche = c;
+      $('erreur-association').textContent = '';
+      $('association').showModal();
+    }),
+    bouton('Modifier', () => ouvrirFiche(c)));
   return article;
 }
 
@@ -73,6 +81,14 @@ $('supprimer').addEventListener('click', async () => {
   $('fiche').close();
   rafraichir();
 });
+$('form-association').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('erreur-association').textContent = 'Association en cours…';
+  const erreur = await window.salon.associer({ id: fiche.id, compte: $('compte').value, pin: $('pin').value });
+  $('erreur-association').textContent = erreur || '';
+  if (!erreur) { $('association').close(); $('pin').value = ''; rafraichir(); }
+});
+$('annuler-association').addEventListener('click', () => $('association').close());
 $('ajouter').addEventListener('click', () => ouvrirFiche());
 
 $('chercher').addEventListener('click', async () => {
@@ -117,7 +133,7 @@ setInterval(() => { if (document.hasFocus() && !$('accueil').hidden) actualiserS
 // Manette : la croix ou le stick déplacent la sélection, A valide, B revient.
 let avant = {};
 function deplacer(sens) {
-  const zone = $('fiche').open ? $('fiche') : document;
+  const zone = document.querySelector('dialog[open]') || document;
   const elements = [...zone.querySelectorAll('button, input, select')].filter((e) => e.offsetParent !== null && !e.disabled);
   if (!elements.length) return;
   const i = elements.indexOf(document.activeElement);
@@ -140,7 +156,7 @@ function lireManette() {
       if (nouveau('precedent')) deplacer(-1);
       if (nouveau('suivant')) deplacer(1);
       if (nouveau('valider') && document.activeElement) document.activeElement.click();
-      if (nouveau('retour')) { if ($('fiche').open) $('fiche').close(); else document.querySelector('nav button').click(); }
+      if (nouveau('retour')) { const ouvert = document.querySelector('dialog[open]'); if (ouvert) ouvert.close(); else document.querySelector('nav button').click(); }
     }
     avant = maintenant;
   }

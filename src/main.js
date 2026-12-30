@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, net, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -6,6 +6,8 @@ const { spawn } = require('child_process');
 const { validerConsole, normaliser, migrerConfig, construireArguments, trouverChiaki } = require('./lancement');
 const { etatConsole, chercher } = require('./decouverte');
 const { derniereVersion, installer, installationLocale } = require('./installation');
+const { appairer } = require('./natif/appairage');
+const { preparer } = require('./natif/partie');
 
 const racine = () => app.getPath('userData');
 const fichierConfig = () => path.join(racine(), 'config.json');
@@ -13,6 +15,7 @@ const fetchReseau = (url, options) => net.fetch(url, options);
 let fenetre;
 let enCours = false; // chiaki-ng est ouvert par le lanceur
 let installationEnCours = false;
+let partie = null; // partie native : { fenetre, flux }
 
 function lireConfig() {
   try {
@@ -35,12 +38,14 @@ function etatChiaki() {
   return { exe: systeme, version: '', origine: systeme ? 'systeme' : '' };
 }
 
-const etat = () => ({ consoles: lireConfig().consoles, chiaki: etatChiaki(), version: app.getVersion() });
+// La page ne reçoit jamais les clés, seulement « associée ou non ».
+const etat = () => ({ consoles: lireConfig().consoles.map(({ cles, ...c }) => ({ ...c, associee: Boolean(cles) })), chiaki: etatChiaki(), version: app.getVersion() });
 
 function lancer(args, nom) {
   const { exe } = etatChiaki();
   if (!exe) return "Installe d'abord chiaki-ng (onglet Réglages).";
   if (enCours) return 'chiaki-ng est déjà ouvert.';
+  if (partie) return 'Une partie est déjà ouverte.';
   if (installationEnCours) return 'Attends la fin de l’installation.';
   return new Promise((resolve) => {
     const echec = (e) => { enCours = false; resolve(`Impossible de lancer chiaki-ng : ${e.message}`); };
@@ -65,13 +70,13 @@ function lancer(args, nom) {
 ipcMain.handle('etat', () => etat());
 
 ipcMain.handle('enregistrer', (_e, donnees) => {
-  const console_ = normaliser(donnees);
+  const console_ = normaliser({ ...donnees, cles: '' });
   const erreur = validerConsole(console_);
   if (erreur) return erreur;
   const config = lireConfig();
   const i = config.consoles.findIndex((c) => c.id === console_.id);
   if (i < 0) config.consoles.push({ ...console_, id: crypto.randomUUID() });
-  else config.consoles[i] = console_;
+  else config.consoles[i] = { ...console_, cles: config.consoles[i].cles };
   ecrireConfig(config);
   return null;
 });
@@ -87,6 +92,84 @@ ipcMain.handle('jouer', (_e, id) => {
   if (!console_) return 'Console introuvable.';
   return validerConsole(console_) || lancer(construireArguments(console_), console_.nom);
 });
+
+ipcMain.handle('associer', async (_e, { id, compte, pin }) => {
+  const config = lireConfig();
+  const console_ = config.consoles.find((c) => c.id === id);
+  if (!console_) return 'Console introuvable.';
+  if (!safeStorage.isEncryptionAvailable()) return 'Windows ne permet pas de protéger les clés.';
+  try {
+    const { cle, cleRp } = await appairer(console_, String(pin).trim(), String(compte).trim());
+    console_.cles = safeStorage.encryptString(JSON.stringify({ cle, cleRp })).toString('base64');
+    ecrireConfig(config);
+    return null;
+  } catch (e) { return e.message; }
+});
+
+function finPartie(p, texte) {
+  if (partie !== p) return;
+  partie = null;
+  p.flux?.arreter();
+  if (!p.fenetre.isDestroyed()) p.fenetre.destroy();
+  if (fenetre.isDestroyed()) return;
+  fenetre.restore();
+  fenetre.focus();
+  fenetre.webContents.send('fin', texte || '');
+}
+
+// Partie sans chiaki-ng.
+ipcMain.handle('natif', (_e, id) => {
+  const console_ = lireConfig().consoles.find((c) => c.id === id);
+  if (!console_?.cles) return 'Associe d’abord la console.';
+  if (partie || enCours) return 'Une partie est déjà ouverte.';
+  let cles;
+  try { cles = JSON.parse(safeStorage.decryptString(Buffer.from(console_.cles, 'base64'))); }
+  catch { return 'Clés illisibles : associe de nouveau la console.'; }
+
+  const vue = new BrowserWindow({
+    width: 1280, height: 720, useContentSize: true, fullscreen: console_.plein,
+    autoHideMenuBar: true, backgroundColor: '#000000', title: console_.nom,
+    webPreferences: { preload: path.join(__dirname, 'preload-jeu.js'), backgroundThrottling: false },
+  });
+  vue.removeMenu();
+  pleinEcranF11(vue);
+  const p = { fenetre: vue, flux: null };
+  partie = p;
+  const envoyer = (canal, valeur) => { if (!vue.isDestroyed()) vue.webContents.send(canal, valeur); };
+  vue.on('closed', () => finPartie(p));
+  vue.webContents.once('did-finish-load', async () => {
+    try {
+      const flux = await preparer(console_, cles, (t) => envoyer('info', t), () => partie !== p);
+      if (partie !== p) return flux.arreter();
+      p.flux = flux;
+      flux.on('video', (image) => envoyer('video', image));
+      flux.on('audio', (trame) => envoyer('audio', trame));
+      flux.on('pret', () => envoyer('info', 'En attente de la première image…'));
+      flux.on('fin', (raison) => finPartie(p, raison));
+      envoyer('info', 'Démarrage du flux…');
+      await flux.demarrer();
+    } catch (e) { finPartie(p, `Partie impossible : ${e.message}`); }
+  });
+  vue.loadFile(path.join(__dirname, 'jeu.html'));
+  return null;
+});
+
+// Messages acceptés de la seule fenêtre de jeu.
+const deLaPartie = (e) => partie && !partie.fenetre.isDestroyed() && e.sender === partie.fenetre.webContents;
+ipcMain.on('manette', (e, m) => {
+  if (deLaPartie(e) && Array.isArray(m?.sticks) && m.boutons) partie.flux?.manette?.maj(m);
+});
+ipcMain.on('image-cle', (e) => { if (deLaPartie(e) && partie.flux?.manette) partie.flux.demanderImageCle(); });
+ipcMain.on('quitter', (e) => { if (deLaPartie(e)) finPartie(partie); });
+
+function pleinEcranF11(f) {
+  f.webContents.on('before-input-event', (e, touche) => {
+    if (touche.type === 'keyDown' && touche.key === 'F11') {
+      e.preventDefault();
+      f.setFullScreen(!f.isFullScreen());
+    }
+  });
+}
 
 ipcMain.handle('statut', (_e, id) => {
   const console_ = lireConfig().consoles.find((c) => c.id === id);
@@ -137,12 +220,7 @@ if (!app.requestSingleInstanceLock()) {
       webPreferences: { preload: path.join(__dirname, 'preload.js') },
     });
     fenetre.removeMenu();
-    fenetre.webContents.on('before-input-event', (e, touche) => {
-      if (touche.type === 'keyDown' && touche.key === 'F11') {
-        e.preventDefault();
-        fenetre.setFullScreen(!fenetre.isFullScreen());
-      }
-    });
+    pleinEcranF11(fenetre);
     fenetre.loadFile(path.join(__dirname, 'index.html'));
   });
   app.on('window-all-closed', () => app.quit());
