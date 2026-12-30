@@ -8,7 +8,7 @@
 </head>
 <body>
   <header>
-    <h1>Salon Distant</h1>
+    <h1><span class="logo" aria-hidden="true"></span>Salon Distant</h1>
     <nav>
       <button type="button" data-page="accueil" aria-current="page">Mes consoles</button>
       <button type="button" data-page="reglages">Réglages</button>
@@ -39,7 +39,14 @@
         <button type="button" class="ouvrir">Ouvrir chiaki-ng</button>
         <button type="button" id="choisir">Choisir chiaki.exe…</button>
       </div>
-      <p class="aide">F11 : plein écran. Manette : croix ou stick pour naviguer, A pour valider, B pour revenir.</p>
+      <h2>Commandes</h2>
+      <dl>
+        <div><dt>Croix ou stick</dt><dd>se déplacer dans l'appli</dd></div>
+        <div><dt>A et B</dt><dd>valider et revenir</dd></div>
+        <div><dt>F11</dt><dd>plein écran</dd></div>
+        <div><dt>Échap</dt><dd>quitter la partie</dd></div>
+        <div><dt>M</dt><dd>couper le micro en partie</dd></div>
+      </dl>
       <p id="version" class="aide"></p>
     </section>
   </main>
