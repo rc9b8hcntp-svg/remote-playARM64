@@ -22,6 +22,14 @@ function bouton(texte, action, classe) {
   return b;
 }
 
+// Dessin simple d'une console vue de face, propre à l'appli.
+const dessinConsole = () => {
+  const e = creer('div', '', 'dessin');
+  e.setAttribute('aria-hidden', 'true');
+  e.append(creer('i'));
+  return e;
+};
+
 function carte(c) {
   const article = creer('article');
   const statut = creer('p', 'Recherche…', 'statut');
@@ -33,11 +41,31 @@ function carte(c) {
   };
   const natif = async () => { dire(''); if (c.associee) dire(await window.salon.natif(c.id)); else associer(); };
   const jouer = bouton('JOUER', chiakiActif ? async () => { dire(''); dire(await window.salon.jouer(c.id)); } : natif, 'principal jouer');
-  article.append(creer('span', c.type.toUpperCase(), 'type'), creer('h2', c.nom), creer('p', c.ip, 'aide'), statut, jouer,
-    ...(chiakiActif ? [bouton(c.associee ? 'Jouer sans chiaki-ng (bêta)' : 'Associer (bêta, sans chiaki-ng)', natif)]
-      : [bouton(c.associee ? 'Associer à nouveau' : 'Associer', associer)]),
-    bouton('Modifier', () => ouvrirFiche(c)));
+
+  const titre = creer('div', '', 'identite');
+  titre.append(creer('h2', c.nom), creer('p', `${c.type.toUpperCase()}, ${c.ip}`, 'aide'), statut);
+  const haut = creer('div', '', 'haut');
+  haut.append(dessinConsole(), titre);
+
+  // Réglages de la console visibles d'un coup d'œil.
+  const reglages = creer('ul', '', 'reglages');
+  const video = { h265: 'H.265', 'h265-hdr': 'H.265 HDR' }[c.codec] || 'H.264';
+  for (const t of [video, c.micro ? 'Micro' : 'Sans micro', c.plein ? 'Plein écran' : 'Fenêtre']) reglages.append(creer('li', t));
+
+  const actions = creer('div', '', 'secondaires');
+  actions.append(...(chiakiActif ? [bouton(c.associee ? 'Jouer sans chiaki-ng (bêta)' : 'Associer (bêta, sans chiaki-ng)', natif)]
+    : [bouton(c.associee ? 'Associer à nouveau' : 'Associer', associer)]),
+  bouton('Modifier', () => ouvrirFiche(c)));
+  article.append(haut, reglages, jouer, actions);
   return article;
+}
+
+// Aucune console : on dit quoi faire.
+function accueilVide() {
+  const bloc = creer('div', '', 'vide');
+  bloc.append(dessinConsole(), creer('h2', 'Ajoute ta console'),
+    creer('p', 'Allume-la, puis recherche-la sur le réseau. Tu peux aussi saisir son adresse IP à la main.', 'aide'));
+  return bloc;
 }
 
 async function actualiserStatuts() {
@@ -54,7 +82,7 @@ async function rafraichir() {
   chiakiActif = etat.chiakiActif;
   for (const e of tous('.chiaki')) e.hidden = !chiakiActif;
   $('consoles').replaceChildren(...(consoles.length ? consoles.map(carte)
-    : [creer('p', 'Aucune console. Ajoute-la ou recherche-la sur le réseau.', 'aide')]));
+    : [accueilVide()]));
   const { exe, version, origine } = etat.chiaki;
   $('alerte').hidden = !chiakiActif || Boolean(exe);
   const sources = { choisi: 'choisi à la main', lanceur: `installé par le lanceur ${version}`, systeme: 'installé sur Windows' };
